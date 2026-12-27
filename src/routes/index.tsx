@@ -508,13 +508,27 @@ function Dashboard() {
                   </div>
                   <div className="period-result">
                     <span>Resultado do período</span>
-                    <strong className={summary.savingsCents < 0 ? "text-red-600" : undefined}>
+                    <strong
+                      style={{
+                        color:
+                          summary.savingsCents < 0
+                            ? "#dc2626"
+                            : summary.savingsCents === 0
+                              ? "#5f726a"
+                              : undefined,
+                      }}
+                    >
                       {display(summary.savingsCents)}{" "}
                       {summary.savingsCents < 0 ? <ArrowDownRight size={16} /> : <ArrowUpRight size={16} />}
                     </strong>
                   </div>
                 </div>
-                <div className="financial-chart" data-testid="financial-chart" aria-label="Gráfico de receitas e despesas ao longo do mês">
+                <div
+                  className="financial-chart"
+                  data-testid="financial-chart"
+                  aria-label="Gráfico de receitas e despesas ao longo do mês"
+                  style={chartData.length < 2 ? { height: "auto", minHeight: "130px", padding: "12px 0" } : undefined}
+                >
                   {ready && chartData.length >= 2 ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart data={chartData} margin={{ top: 18, right: 12, left: -12, bottom: 0 }}>
@@ -557,11 +571,26 @@ function Dashboard() {
                         <Line isAnimationActive={false} type="monotone" dataKey="expense" name="Despesas" stroke="var(--chart-expense)" strokeWidth={3} dot={false} />
                       </ComposedChart>
                     </ResponsiveContainer>
+                  ) : chartData.length === 1 ? (
+                    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-[#d6e0dc] bg-[#f9fbfa] px-6 py-5 text-center">
+                      <div className="flex flex-wrap items-center justify-center gap-6 text-sm">
+                        <span className="font-medium text-[#143529]">
+                          Dia {chartData[0]!.day} de {monthName}:
+                        </span>
+                        <span className="font-semibold text-emerald-700">
+                          Receitas: {display(Math.round(chartData[0]!.income * 100))}
+                        </span>
+                        <span className="font-semibold text-red-600">
+                          Despesas: {display(Math.round(chartData[0]!.expense * 100))}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#5f726a]">
+                        Você já tem movimentações em 1 dia de {monthName}. Registre lançamentos em mais dias para visualizar a linha de evolução.
+                      </p>
+                    </div>
                   ) : (
-                    <div className="flex h-full items-center justify-center px-6 text-center text-sm text-[#5f726a]">
-                      {chartData.length === 1
-                        ? `Você já tem movimentações em 1 dia de ${monthName}. Registre lançamentos em mais dias para visualizar a linha de evolução.`
-                        : `Nenhum lançamento registrado em ${monthName} ${currentYear}. Clique em "Novo lançamento" para começar.`}
+                    <div className="flex items-center justify-center rounded-xl border border-dashed border-[#d6e0dc] bg-[#f9fbfa] px-6 py-6 text-center text-sm text-[#5f726a]">
+                      Nenhum lançamento registrado em {monthName} {currentYear}. Clique em &ldquo;Novo lançamento&rdquo; para começar.
                     </div>
                   )}
                 </div>
