@@ -1,0 +1,137 @@
+import { supabase } from "@/lib/supabase/client";
+import { calculateMonthlySummary, type MonthlySummary } from "@/domain/finance";
+
+export interface AccountRecord {
+  id: string;
+  workspace_id: string;
+  name: string;
+  type: "checking" | "savings" | "wallet" | "investment" | "other";
+  institution: string | null;
+  initial_balance_cents: number;
+  is_active: boolean;
+}
+
+export interface TransactionRecord {
+  id: string;
+  workspace_id: string;
+  account_id: string | null;
+  category_id: string | null;
+  kind: "income" | "expense";
+  description: string;
+  amount_cents: number;
+  competence_date: string;
+  due_date: string | null;
+  paid_at: string | null;
+  status: "pending" | "paid" | "overdue" | "canceled";
+  notes: string | null;
+}
+
+export interface GoalRecord {
+  id: string;
+  workspace_id: string;
+  name: string;
+  category: string | null;
+  target_cents: number;
+  current_cents: number;
+  deadline: string | null;
+}
+
+export interface DashboardSnapshot {
+  accounts: AccountRecord[];
+  transactions: TransactionRecord[];
+  upcomingPayments: TransactionRecord[];
+  goals: GoalRecord[];
+  summary: MonthlySummary;
+  totalBalanceCents: number;
+}
+
+function monthRange(year: number, monthIndex0: number): { start: string; end: string } {
+  const m = String(monthIndex0 + 1).padStart(2, "0");
+  const lastDay = new Date(year, monthIndex0 + 1, 0).getDate();
+  return {
+    start: `${year}-${m}-01`,
+    end: `${year}-${m}-${String(lastDay).padStart(2, "0")}`,
+  };
+}
+
+export async function fetchDashboardSnapshot(
+  workspaceId: string,
+  year: number,
+  monthIndex0: number
+): Promise<DashboardSnapshot> {
+  const { start, end } = monthRange(year, monthIndex0);
+
+  const [accountsRes, txRes, upcomingRes, goalsRes] = await Promise.all([
+    supabase.from("accounts").select("*").eq("workspace_id", workspaceId).eq("is_active", true),
+    supabase
+      .from("transactions")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .gte("competence_date", start)
+      .lte("competence_date", end)
+      .order("competence_date", { ascending: false }),
+    supabase
+      .from("transactions")
+      .select("*")
+      .eq("workspace_id", workspaceId)
+      .eq("kind", "expense")
+      .eq("status", "pending")
+      .order("due_date", { ascending: true })
+      .limit(5),
+    supabase.from("goals").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: true }),
+  ]);
+
+  if (accountsRes.error) throw accountsRes.error;
+  if (txRes.error) throw txRes.error;
+  if (upcomingRes.error) throw upcomingRes.error;
+  if (goalsRes.error) throw goalsRes.error;
+
+  const accounts = (accountsRes.data ?? []) as AccountRecord[];
+  const transactions = (txRes.data ?? []) as TransactionRecord[];
+  const upcomingPayments = (upcomingRes.data ?? []) as TransactionRecord[];
+  const goals = (goalsRes.data ?? []) as GoalRecord[];
+
+  const summary = calculateMonthlySummary(transactions);
+  const initialSum = accounts.reduce((acc, a) => acc + a.initial_balance_cents, 0);
+  const paidNet = transactions
+    .filter((t) => t.status === "paid")
+    .reduce((acc, t) => acc + (t.kind === "income" ? t.amount_cents : -t.amount_cents), 0);
+
+  return {
+    accounts,
+    transactions,
+    upcomingPayments,
+    goals,
+    summary,
+    totalBalanceCents: initialSum + paidNet,
+  };
+}
+
+export async function createTransaction(input: {
+  workspace_id: string;
+  created_by: string;
+  kind: "income" | "expense";
+  description: string;
+  amount_cents: number;
+  competence_date: string;
+  due_date?: string | null;
+  status: "pending" | "paid";
+  account_id?: string | null;
+}) {
+  const { data, error } = await supabase
+    .from("transactions")
+    .insert({
+      ...input,
+      paid_at: input.status === "paid" ? input.competence_date : null,
+    })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data as TransactionRecord;
+}
+
+export async function deleteTransaction(id: string) {
+  const { error } = await supabase.from("transactions").delete().eq("id", id);
+  if (error) throw error;
+}

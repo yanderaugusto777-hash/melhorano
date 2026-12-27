@@ -1,0 +1,80 @@
+import { supabase } from "@/lib/supabase/client";
+import type { Profile, Workspace, WorkspaceLicense } from "@/types/database";
+
+export async function signInWithEmail(email: string, password: string) {
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return data;
+}
+
+export async function signUpWithEmail(email: string, password: string, fullName: string) {
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { full_name: fullName },
+    },
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function resetPasswordForEmail(email: string) {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/login`,
+  });
+  if (error) throw error;
+}
+
+export async function signOut() {
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
+}
+
+export interface UserContext {
+  userId: string;
+  email: string;
+  profile: Profile | null;
+  workspace: Workspace | null;
+  license: WorkspaceLicense | null;
+}
+
+export async function fetchUserContext(): Promise<UserContext | null> {
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+
+  const user = sessionData.session?.user;
+  if (!user) return null;
+
+  const [{ data: profile }, { data: members }] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase
+      .from("workspace_members")
+      .select("workspace_id, workspaces(*)")
+      .eq("user_id", user.id)
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  const workspace = (members?.workspaces as unknown as Workspace) ?? null;
+
+  let license: WorkspaceLicense | null = null;
+  if (workspace) {
+    const { data: licenseData } = await supabase
+      .from("workspace_licenses")
+      .select("*")
+      .eq("workspace_id", workspace.id)
+      .order("valid_until", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    license = (licenseData as WorkspaceLicense) ?? null;
+  }
+
+  return {
+    userId: user.id,
+    email: user.email ?? "",
+    profile: (profile as Profile) ?? null,
+    workspace,
+    license,
+  };
+}

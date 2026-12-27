@@ -1,79 +1,692 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowDownLeft, ArrowUpRight, BarChart3, CalendarDays, Check, ChevronLeft, ChevronRight, CircleHelp, CreditCard, Eye, EyeOff, Flag, LayoutDashboard, Leaf, Menu, PiggyBank, Repeat2, Sparkles, Target, Trophy, Wallet, X } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  BarChart3,
+  CalendarDays,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  CircleHelp,
+  CreditCard,
+  Eye,
+  EyeOff,
+  Flag,
+  LayoutDashboard,
+  Leaf,
+  LogOut,
+  Menu,
+  PiggyBank,
+  Plus,
+  Sparkles,
+  Target,
+  Trophy,
+  Wallet,
+  X,
+} from "lucide-react";
+import { fetchUserContext, signOut } from "@/services/auth.service";
+import { createTransaction, fetchDashboardSnapshot } from "@/services/finance.service";
+import { formatBRL, parseBRLToCents, calculateProgressPercent } from "@/domain/finance";
+import { isLicenseActive } from "@/types/database";
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): { month?: number } => ({ ...(typeof search["month"] === "number" ? { month: search["month"] } : {}) }),
-  head: () => ({ meta: [
-    { title: "Melhorano — Seu panorama financeiro" },
-    { name: "description", content: "Seu dinheiro com mais clareza. Acompanhe seu saldo, evolução financeira, pagamentos e metas no Melhorano." },
-    { property: "og:title", content: "Melhorano — Seu panorama financeiro" },
-    { property: "og:description", content: "Mais clareza hoje. Mais tranquilidade amanhã." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary_large_image" },
-  ] }),
+  validateSearch: (search: Record<string, unknown>): { month?: number; year?: number } => ({
+    ...(typeof search["month"] === "number" ? { month: search["month"] } : {}),
+    ...(typeof search["year"] === "number" ? { year: search["year"] } : {}),
+  }),
+  head: () => ({
+    meta: [
+      { title: "Melhorano — Seu panorama financeiro" },
+      { name: "description", content: "Seu dinheiro com mais clareza. Acompanhe seu saldo, evolução financeira, pagamentos e metas no Melhorano." },
+      { property: "og:title", content: "Melhorano — Seu panorama financeiro" },
+      { property: "og:description", content: "Mais clareza hoje. Mais tranquilidade amanhã." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Dashboard,
 });
 
-const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const chartData = [
-  { day: "01", income: 1900, expense: 1100 }, { day: "05", income: 3200, expense: 1800 },
-  { day: "10", income: 2900, expense: 1450 }, { day: "15", income: 5100, expense: 2600 },
-  { day: "20", income: 4600, expense: 2100 }, { day: "25", income: 6700, expense: 3700 },
-  { day: "31", income: 8500, expense: 4250 },
-];
 const months = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-const payments = [
-  { name: "Aluguel", category: "Moradia", date: "05 JAN", amount: 1500, icon: Wallet, tone: "lilac", status: "Em 3 dias" },
-  { name: "Internet", category: "Serviços", date: "08 JAN", amount: 119.9, icon: Repeat2, tone: "blue", status: "Em 6 dias" },
-  { name: "Cartão de crédito", category: "Nubank · final 4821", date: "10 JAN", amount: 845.5, icon: CreditCard, tone: "peach", status: "Em 8 dias" },
-];
 
 function Dashboard() {
+  const navigate = useNavigate();
+  const routeNavigate = Route.useNavigate();
+  const queryClient = useQueryClient();
+  const search = Route.useSearch();
+
   const [visible, setVisible] = useState(true);
   const [menu, setMenu] = useState(false);
   const [ready, setReady] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  // Form state for new transaction
+  const [txKind, setTxKind] = useState<"income" | "expense">("expense");
+  const [txDescription, setTxDescription] = useState("");
+  const [txAmount, setTxAmount] = useState("");
+  const [txDate, setTxDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [txStatus, setTxStatus] = useState<"paid" | "pending">("paid");
+  const [txError, setTxError] = useState<string | null>(null);
+  const [txSaving, setTxSaving] = useState(false);
+
   useEffect(() => setReady(true), []);
-  const search = Route.useSearch();
-  const navigate = Route.useNavigate();
-  const month = Math.min(11, Math.max(0, Math.floor(search.month ?? 0)));
+
+  const currentYear = search.year ?? new Date().getFullYear();
+  const month = Math.min(11, Math.max(0, Math.floor(search.month ?? new Date().getMonth())));
   const monthName = months[month] ?? "Janeiro";
-  const display = (value: number) => visible ? money(value) : "R$ •••••";
+
+  const {
+    data: userContext,
+    isLoading: authLoading,
+    error: authError,
+  } = useQuery({
+    queryKey: ["user-context"],
+    queryFn: fetchUserContext,
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (!authLoading && userContext === null) {
+      void navigate({ to: "/login" });
+    }
+  }, [authLoading, userContext, navigate]);
+
+  const workspaceId = userContext?.workspace?.id;
+
+  const {
+    data: snapshot,
+    isLoading: dataLoading,
+    error: dataError,
+  } = useQuery({
+    queryKey: ["dashboard-snapshot", workspaceId, currentYear, month],
+    queryFn: () => fetchDashboardSnapshot(workspaceId!, currentYear, month),
+    enabled: Boolean(workspaceId),
+  });
+
+  const display = (cents: number) => (visible ? formatBRL(cents) : "R$ •••••");
+
+  const chartData = useMemo(() => {
+    if (!snapshot?.transactions.length) return [];
+    const byDay = new Map<string, { day: string; income: number; expense: number }>();
+    for (const tx of snapshot.transactions) {
+      if (tx.status === "canceled") continue;
+      const day = tx.competence_date.slice(8, 10);
+      const entry = byDay.get(day) ?? { day, income: 0, expense: 0 };
+      if (tx.kind === "income") entry.income += tx.amount_cents / 100;
+      else entry.expense += tx.amount_cents / 100;
+      byDay.set(day, entry);
+    }
+    return Array.from(byDay.values()).sort((a, b) => a.day.localeCompare(b.day));
+  }, [snapshot?.transactions]);
+
+  async function handleCreateTransaction(e: FormEvent) {
+    e.preventDefault();
+    if (!workspaceId || !userContext?.userId) return;
+    setTxError(null);
+
+    const amountCents = parseBRLToCents(txAmount);
+    if (amountCents <= 0) {
+      setTxError("Informe um valor maior que zero.");
+      return;
+    }
+
+    setTxSaving(true);
+    try {
+      await createTransaction({
+        workspace_id: workspaceId,
+        created_by: userContext.userId,
+        kind: txKind,
+        description: txDescription.trim(),
+        amount_cents: amountCents,
+        competence_date: txDate,
+        due_date: txStatus === "pending" ? txDate : null,
+        status: txStatus,
+      });
+      setTxDescription("");
+      setTxAmount("");
+      setModalOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] });
+    } catch (err) {
+      setTxError(
+        err instanceof Error
+          ? err.message
+          : "Não foi possível salvar. Verifique se sua licença está ativa."
+      );
+    } finally {
+      setTxSaving(false);
+    }
+  }
+
+  async function handleSignOut() {
+    await signOut();
+    queryClient.clear();
+    await navigate({ to: "/login" });
+  }
+
+  if (authLoading || (!userContext && !authError)) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f6f8f7] text-sm text-[#5f726a]">
+        Carregando seu espaço financeiro...
+      </div>
+    );
+  }
+
+  if (authError || dataError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#f6f8f7] px-4">
+        <div className="max-w-md rounded-2xl border border-red-200 bg-white p-6 text-center">
+          <h2 className="text-lg font-semibold text-[#143529]">Erro ao carregar dados</h2>
+          <p className="mt-2 text-sm text-[#5f726a]">
+            {(authError || dataError) instanceof Error
+              ? (authError || dataError)?.message
+              : "Tente novamente em instantes."}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const userName = userContext?.profile?.full_name || userContext?.email?.split("@")[0] || "Usuário";
+  const initials = userName
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+  const licenseActive = isLicenseActive(userContext?.license ?? null);
+
+  const summary = snapshot?.summary ?? {
+    incomeCents: 0,
+    expenseCents: 0,
+    savingsCents: 0,
+    savingsRatePercent: 0,
+  };
+  const totalBalanceCents = snapshot?.totalBalanceCents ?? 0;
+  const upcomingPayments = snapshot?.upcomingPayments ?? [];
+  const upcomingTotalCents = upcomingPayments.reduce((acc, p) => acc + p.amount_cents, 0);
+  const primaryGoal = snapshot?.goals[0] ?? null;
+
   const navItems = [
     { label: "Visão geral", icon: LayoutDashboard, href: "#overview" },
     { label: "Evolução financeira", icon: BarChart3, href: "#evolution" },
     { label: "Pagamentos", icon: CalendarDays, href: "#payments" },
-    { label: "Parcelamentos", icon: CreditCard, href: "#installments" },
+    { label: "Compromissos", icon: CreditCard, href: "#installments" },
     { label: "Orçamento e metas", icon: Target, href: "#goals" },
   ];
-  return <div className="app-shell" data-testid={ready ? "dashboard-ready" : "dashboard-loading"}>
-    {menu && <button className="sidebar-overlay" aria-label="Fechar navegação" onClick={() => setMenu(false)} />}
-    <aside className={`sidebar ${menu ? "is-open" : ""}`}>
-      <a className="brand" href="#overview" aria-label="Melhorano, início"><span className="brand-mark"><Leaf size={22} strokeWidth={2.2} /></span>melhorano<span className="brand-dot">.</span></a>
-      <div className="workspace-label">SEU ESPAÇO FINANCEIRO</div>
-      <nav aria-label="Navegação principal">{navItems.map(({ label, icon: Icon, href }, i) => <a key={label} href={href} className={`nav-item ${i === 0 ? "active" : ""}`} onClick={() => setMenu(false)}><Icon size={19} />{label}{i === 0 && <span className="active-dot" />}</a>)}</nav>
-      <div className="sidebar-bottom"><div className="journey-card"><span className="journey-icon"><Sparkles size={20} /></span><h3>Um ano melhor começa aqui.</h3><p>Cada pequena escolha faz diferença no seu futuro.</p><a href="#goals">Acompanhar minhas metas <ArrowUpRight size={15} /></a></div><a href="#demo-note" className="help-link"><CircleHelp size={18} /> Sobre este painel</a><div className="profile"><span className="avatar">AC</span><div><strong>Ana Costa</strong><small>Meu espaço pessoal</small></div><span className="profile-status" /></div></div>
-    </aside>
-    <div className="main-shell">
-      <header className="topbar"><div className="topbar-left"><button className="menu-button icon-button" aria-label="Abrir navegação" onClick={() => setMenu(!menu)}>{menu ? <X size={21} /> : <Menu size={21} />}</button><span className="breadcrumb">Meu espaço <ChevronRight size={13} /> <strong>Visão geral</strong></span></div><div className="topbar-right"><span className="year-tag"><span /> Seu melhor ano, 2027</span><span className="top-avatar">AC</span></div></header>
-      <main id="overview">
-        <section className="page-heading"><div><div className="eyebrow">CLAREZA PARA SEGUIR EM FRENTE</div><h1>Seu panorama financeiro<span>.</span></h1><p>Olá, Ana. Vamos cuidar do seu próximo passo?</p></div><div className="period-picker" aria-label="Período do painel"><button aria-label="Mês anterior" disabled={month === 0} onClick={() => navigate({ search: { month: month - 1 } })}><ChevronLeft size={16} /></button><span><CalendarDays size={16} />{monthName} 2027</span><button aria-label="Próximo mês" disabled={month === 11} onClick={() => navigate({ search: { month: month + 1 } })}><ChevronRight size={16} /></button></div></section>
-        <div className="summary-grid">
-          <section className="balance-card" aria-label="Saldo disponível"><div className="balance-top"><span><Wallet size={17} /> Saldo disponível</span><button className="balance-eye" aria-label={visible ? "Ocultar valores" : "Mostrar valores"} onClick={() => setVisible(!visible)}>{visible ? <Eye size={19} /> : <EyeOff size={19} />}</button></div><div className="balance-value">{display(12450)}<span>BRL</span></div><div className="balance-bottom"><span className="balance-trend"><ArrowUpRight size={15} /> +12,8%</span><span>em relação ao mês anterior</span></div><div className="balance-decoration" aria-hidden="true"><Leaf /></div></section>
-          <section className="metric-card"><div className="metric-top"><span className="metric-icon mint"><ArrowDownLeft size={19} /></span><span>Receitas do mês</span><ArrowUpRight className="metric-arrow" size={16} /></div><strong>{display(8500)}</strong><div className="metric-foot"><span className="positive">↗ 8,2%</span> <span>vs. mês anterior</span></div><div className="mini-bars green" aria-hidden="true">{[28, 43, 34, 57, 48, 64, 56, 78, 69, 88, 80, 100].map((height, i) => <i key={i} style={{ height: `${height}%` }} />)}</div></section>
-          <section className="metric-card"><div className="metric-top"><span className="metric-icon peach"><ArrowUpRight size={19} /></span><span>Despesas do mês</span><ArrowUpRight className="metric-arrow" size={16} /></div><strong>{display(4250)}</strong><div className="metric-foot"><span className="positive">↘ 4,5%</span> <span>vs. mês anterior</span></div><div className="mini-bars orange" aria-hidden="true">{[74, 93, 65, 79, 58, 70, 62, 46, 60, 40, 49, 34].map((height, i) => <i key={i} style={{ height: `${height}%` }} />)}</div></section>
-          <section className="metric-card savings"><div className="metric-top"><span className="metric-icon lilac"><PiggyBank size={19} /></span><span>Economia do mês</span><ArrowUpRight className="metric-arrow" size={16} /></div><strong>{display(4250)}</strong><div className="metric-foot"><span className="positive">50% da receita</span></div><div className="savings-track"><span /></div><small>Seu futuro agradece.</small></section>
+
+  return (
+    <div className="app-shell" data-testid={ready ? "dashboard-ready" : "dashboard-loading"}>
+      {menu && <button className="sidebar-overlay" aria-label="Fechar navegação" onClick={() => setMenu(false)} />}
+      <aside className={`sidebar ${menu ? "is-open" : ""}`}>
+        <a className="brand" href="#overview" aria-label="Melhorano, início">
+          <span className="brand-mark">
+            <Leaf size={22} strokeWidth={2.2} />
+          </span>
+          melhorano<span className="brand-dot">.</span>
+        </a>
+        <div className="workspace-label">SEU ESPAÇO FINANCEIRO</div>
+        <nav aria-label="Navegação principal">
+          {navItems.map(({ label, icon: Icon, href }, i) => (
+            <a key={label} href={href} className={`nav-item ${i === 0 ? "active" : ""}`} onClick={() => setMenu(false)}>
+              <Icon size={19} />
+              {label}
+              {i === 0 && <span className="active-dot" />}
+            </a>
+          ))}
+        </nav>
+        <div className="sidebar-bottom">
+          <div className="journey-card">
+            <span className="journey-icon">
+              <Sparkles size={20} />
+            </span>
+            <h3>{licenseActive ? "Licença ativa." : "Licença inativa."}</h3>
+            <p>
+              {licenseActive
+                ? "Seu espaço financeiro está liberado para lançamentos."
+                : "Modo somente leitura. Ative sua licença anual para editar."}
+            </p>
+            <a href="#goals">
+              Acompanhar minhas metas <ArrowUpRight size={15} />
+            </a>
+          </div>
+          <button type="button" onClick={handleSignOut} className="help-link w-full text-left">
+            <LogOut size={18} /> Sair da conta
+          </button>
+          <div className="profile">
+            <span className="avatar">{initials}</span>
+            <div>
+              <strong>{userName}</strong>
+              <small>{userContext?.workspace?.name ?? "Meu espaço pessoal"}</small>
+            </div>
+            <span className="profile-status" />
+          </div>
         </div>
-        <section id="evolution" className="card evolution-card"><div className="section-heading"><div><h2>Evolução financeira</h2><p>Uma visão clara de como seu dinheiro se movimenta.</p></div><span className="small-tag">{monthName} 2027</span></div><div className="chart-heading"><div className="chart-legend"><span><i className="legend-dot income" />Receitas</span><span><i className="legend-dot expense" />Despesas</span></div><div className="period-result"><span>Resultado do período</span><strong>{visible ? "+ R$ 4.250,00" : "R$ •••••"} <ArrowUpRight size={16} /></strong></div></div><div className="financial-chart" data-testid="financial-chart" aria-label="Gráfico de receitas e despesas ao longo do mês">{ready && <ResponsiveContainer width="100%" height="100%"><ComposedChart data={chartData} margin={{ top: 18, right: 12, left: -12, bottom: 0 }}><defs><linearGradient id="incomeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-income)" stopOpacity={0.12} /><stop offset="100%" stopColor="var(--chart-income)" stopOpacity={0.01} /></linearGradient></defs><CartesianGrid stroke="var(--border)" strokeDasharray="4 5" vertical={false} /><XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} tickMargin={14} interval="preserveStartEnd" minTickGap={24} tickFormatter={(day: string) => `${day} ${monthName.slice(0, 3).toLowerCase()}`} /><YAxis domain={[0, 10000]} ticks={[0, 2500, 5000, 7500, 10000]} axisLine={false} tickLine={false} width={65} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} tickFormatter={(value: number) => visible ? value === 0 ? "R$ 0" : `${value / 1000} mil` : "•••"} /><Tooltip formatter={(value: number, name: string) => [visible ? money(value) : "•••••", name]} labelFormatter={(day) => `${day} de ${monthName.toLowerCase()}`} contentStyle={{ borderRadius: 12, border: "1px solid var(--border)", fontSize: 12 }} /><Area isAnimationActive={false} type="monotone" dataKey="income" name="Receitas" stroke="var(--chart-income)" strokeWidth={3.5} fill="url(#incomeFill)" activeDot={{ r: 6, strokeWidth: 3, stroke: "var(--card)" }} /><Line isAnimationActive={false} type="monotone" dataKey="expense" name="Despesas" stroke="var(--chart-expense)" strokeWidth={3} dot={false} activeDot={{ r: 6 }} /></ComposedChart></ResponsiveContainer>}</div><div className="chart-insight"><span><Sparkles size={16} /><strong>Você está no caminho certo.</strong> Suas receitas superam as despesas neste mês.</span><span className="insight-pill">Balanço positivo <Check size={12} /></span></div></section>
-        <div className="details-grid">
-          <section id="payments" className="card payments-card"><div className="section-heading"><div><h2>Próximos pagamentos <span className="count-badge">3</span></h2><p>Organize hoje. Fique tranquilo amanhã.</p></div><CalendarDays size={19} className="muted-icon" /></div><div className="payment-list">{payments.map(({ name, category, date, amount, icon: Icon, tone, status }) => <div className="payment-row" key={name}><span className={`payment-icon ${tone}`}><Icon size={19} /></span><div className="payment-name"><strong>{name}</strong><small>{category}</small></div><div className="payment-date"><strong>{date}</strong><small>{status}</small></div><div className="payment-amount"><strong>{display(amount)}</strong><span>Pendente</span></div></div>)}</div><div className="payment-total"><span>Total previsto <CircleHelp size={13} /></span><strong>{display(2465.4)}</strong></div></section>
-          <section id="installments" className="card installments-card"><div className="section-heading"><div><h2>Compromissos futuros</h2><p>Pequenas parcelas, visão completa.</p></div><CreditCard size={20} className="muted-icon" /></div><div className="installment-item"><span className="payment-icon blue"><CreditCard size={19} /></span><div><strong>Notebook</strong><small>Parcela 4 de 10</small></div><strong>{display(320)}</strong></div><div className="installment-progress"><span style={{ width: "40%" }} /></div><div className="installment-item"><span className="payment-icon peach"><Wallet size={19} /></span><div><strong>Sofá novo</strong><small>Parcela 2 de 6</small></div><strong>{display(180)}</strong></div><div className="installment-progress"><span style={{ width: "33%" }} /></div><div className="commitment-total"><span>Comprometido por mês</span><strong>{display(500)}</strong></div></section>
+      </aside>
+
+      <div className="main-shell">
+        <header className="topbar">
+          <div className="topbar-left">
+            <button className="menu-button icon-button" aria-label="Abrir navegação" onClick={() => setMenu(!menu)}>
+              {menu ? <X size={21} /> : <Menu size={21} />}
+            </button>
+            <span className="breadcrumb">
+              Meu espaço <ChevronRight size={13} /> <strong>Visão geral</strong>
+            </span>
+          </div>
+          <div className="topbar-right">
+            <span className="year-tag">
+              <span /> {currentYear}
+            </span>
+            <span className="top-avatar">{initials}</span>
+          </div>
+        </header>
+
+        <main id="overview">
+          <section className="page-heading">
+            <div>
+              <div className="eyebrow">CLAREZA PARA SEGUIR EM FRENTE</div>
+              <h1>
+                Seu panorama financeiro<span>.</span>
+              </h1>
+              <p>Olá, {userName.split(" ")[0]}. Vamos cuidar do seu próximo passo?</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setModalOpen(true)}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#143529] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1d4a3a]"
+              >
+                <Plus size={16} /> Novo lançamento
+              </button>
+              <div className="period-picker" aria-label="Período do painel">
+                <button
+                  aria-label="Mês anterior"
+                  disabled={month === 0}
+                  onClick={() => routeNavigate({ search: { month: month - 1, year: currentYear } })}
+                >
+                  <ChevronLeft size={16} />
+                </button>
+                <span>
+                  <CalendarDays size={16} />
+                  {monthName} {currentYear}
+                </span>
+                <button
+                  aria-label="Próximo mês"
+                  disabled={month === 11}
+                  onClick={() => routeNavigate({ search: { month: month + 1, year: currentYear } })}
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {dataLoading ? (
+            <div className="card p-8 text-center text-sm text-[#5f726a]">Carregando lançamentos do mês...</div>
+          ) : (
+            <>
+              <div className="summary-grid">
+                <section className="balance-card" aria-label="Saldo disponível">
+                  <div className="balance-top">
+                    <span>
+                      <Wallet size={17} /> Saldo disponível
+                    </span>
+                    <button
+                      className="balance-eye"
+                      aria-label={visible ? "Ocultar valores" : "Mostrar valores"}
+                      onClick={() => setVisible(!visible)}
+                    >
+                      {visible ? <Eye size={19} /> : <EyeOff size={19} />}
+                    </button>
+                  </div>
+                  <div className="balance-value">
+                    {display(totalBalanceCents)}
+                    <span>BRL</span>
+                  </div>
+                  <div className="balance-bottom">
+                    <span className="balance-trend">
+                      <ArrowUpRight size={15} /> {summary.savingsRatePercent}%
+                    </span>
+                    <span>taxa de economia no mês</span>
+                  </div>
+                  <div className="balance-decoration" aria-hidden="true">
+                    <Leaf />
+                  </div>
+                </section>
+
+                <section className="metric-card">
+                  <div className="metric-top">
+                    <span className="metric-icon mint">
+                      <ArrowDownLeft size={19} />
+                    </span>
+                    <span>Receitas do mês</span>
+                    <ArrowUpRight className="metric-arrow" size={16} />
+                  </div>
+                  <strong>{display(summary.incomeCents)}</strong>
+                  <div className="metric-foot">
+                    <span>Entradas em {monthName}</span>
+                  </div>
+                </section>
+
+                <section className="metric-card">
+                  <div className="metric-top">
+                    <span className="metric-icon peach">
+                      <ArrowUpRight size={19} />
+                    </span>
+                    <span>Despesas do mês</span>
+                    <ArrowUpRight className="metric-arrow" size={16} />
+                  </div>
+                  <strong>{display(summary.expenseCents)}</strong>
+                  <div className="metric-foot">
+                    <span>Saídas em {monthName}</span>
+                  </div>
+                </section>
+
+                <section className="metric-card savings">
+                  <div className="metric-top">
+                    <span className="metric-icon lilac">
+                      <PiggyBank size={19} />
+                    </span>
+                    <span>Economia do mês</span>
+                    <ArrowUpRight className="metric-arrow" size={16} />
+                  </div>
+                  <strong>{display(summary.savingsCents)}</strong>
+                  <div className="metric-foot">
+                    <span className="positive">{summary.savingsRatePercent}% da receita</span>
+                  </div>
+                  <div className="savings-track">
+                    <span style={{ width: `${Math.min(100, Math.max(0, summary.savingsRatePercent))}%` }} />
+                  </div>
+                  <small>Calculado com base nos lançamentos reais.</small>
+                </section>
+              </div>
+
+              <section id="evolution" className="card evolution-card">
+                <div className="section-heading">
+                  <div>
+                    <h2>Evolução financeira</h2>
+                    <p>Uma visão clara de como seu dinheiro se movimenta.</p>
+                  </div>
+                  <span className="small-tag">
+                    {monthName} {currentYear}
+                  </span>
+                </div>
+                <div className="chart-heading">
+                  <div className="chart-legend">
+                    <span>
+                      <i className="legend-dot income" />
+                      Receitas
+                    </span>
+                    <span>
+                      <i className="legend-dot expense" />
+                      Despesas
+                    </span>
+                  </div>
+                  <div className="period-result">
+                    <span>Resultado do período</span>
+                    <strong>
+                      {display(summary.savingsCents)} <ArrowUpRight size={16} />
+                    </strong>
+                  </div>
+                </div>
+                <div className="financial-chart" data-testid="financial-chart" aria-label="Gráfico de receitas e despesas ao longo do mês">
+                  {ready && chartData.length > 0 ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <ComposedChart data={chartData} margin={{ top: 18, right: 12, left: -12, bottom: 0 }}>
+                        <defs>
+                          <linearGradient id="incomeFill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="var(--chart-income)" stopOpacity={0.12} />
+                            <stop offset="100%" stopColor="var(--chart-income)" stopOpacity={0.01} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid stroke="var(--border)" strokeDasharray="4 5" vertical={false} />
+                        <XAxis
+                          dataKey="day"
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                          tickMargin={14}
+                          tickFormatter={(day: string) => `${day} ${monthName.slice(0, 3).toLowerCase()}`}
+                        />
+                        <YAxis
+                          axisLine={false}
+                          tickLine={false}
+                          width={65}
+                          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+                          tickFormatter={(value: number) => (visible ? `R$ ${value}` : "•••")}
+                        />
+                        <Tooltip
+                          formatter={(value: number, name: string) => [visible ? formatBRL(Math.round(value * 100)) : "•••••", name]}
+                          labelFormatter={(day) => `${day} de ${monthName.toLowerCase()}`}
+                          contentStyle={{ borderRadius: 12, border: "1px solid var(--border)", fontSize: 12 }}
+                        />
+                        <Area
+                          isAnimationActive={false}
+                          type="monotone"
+                          dataKey="income"
+                          name="Receitas"
+                          stroke="var(--chart-income)"
+                          strokeWidth={3.5}
+                          fill="url(#incomeFill)"
+                        />
+                        <Line isAnimationActive={false} type="monotone" dataKey="expense" name="Despesas" stroke="var(--chart-expense)" strokeWidth={3} dot={false} />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-sm text-[#5f726a]">
+                      Nenhum lançamento registrado em {monthName} {currentYear}. Clique em &ldquo;Novo lançamento&rdquo; para começar.
+                    </div>
+                  )}
+                </div>
+                <div className="chart-insight">
+                  <span>
+                    <Sparkles size={16} />
+                    <strong>{summary.savingsCents >= 0 ? "Balanço positivo." : "Atenção ao mês."}</strong>{" "}
+                    {summary.savingsCents >= 0
+                      ? "Suas receitas superam ou igualam as despesas neste mês."
+                      : "Suas despesas superam as receitas neste mês."}
+                  </span>
+                  <span className="insight-pill">
+                    Dados reais <Check size={12} />
+                  </span>
+                </div>
+              </section>
+
+              <div className="details-grid">
+                <section id="payments" className="card payments-card">
+                  <div className="section-heading">
+                    <div>
+                      <h2>
+                        Próximos pagamentos <span className="count-badge">{upcomingPayments.length}</span>
+                      </h2>
+                      <p>Organize hoje. Fique tranquilo amanhã.</p>
+                    </div>
+                    <CalendarDays size={19} className="muted-icon" />
+                  </div>
+                  <div className="payment-list">
+                    {upcomingPayments.length === 0 ? (
+                      <p className="py-4 text-sm text-[#5f726a]">Nenhum pagamento pendente.</p>
+                    ) : (
+                      upcomingPayments.map((item) => (
+                        <div className="payment-row" key={item.id}>
+                          <span className="payment-icon blue">
+                            <Wallet size={19} />
+                          </span>
+                          <div className="payment-name">
+                            <strong>{item.description}</strong>
+                            <small>{item.due_date ?? item.competence_date}</small>
+                          </div>
+                          <div className="payment-amount">
+                            <strong>{display(item.amount_cents)}</strong>
+                            <span>Pendente</span>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                  <div className="payment-total">
+                    <span>
+                      Total previsto <CircleHelp size={13} />
+                    </span>
+                    <strong>{display(upcomingTotalCents)}</strong>
+                  </div>
+                </section>
+
+                <section id="goals" className="card goal-card">
+                  <div className="section-heading">
+                    <div>
+                      <h2>Uma meta, mais perto</h2>
+                      <p>Passo a passo, você chega lá.</p>
+                    </div>
+                    <Flag size={19} className="muted-icon" />
+                  </div>
+                  {primaryGoal ? (
+                    <>
+                      <div className="goal-body">
+                        <span className="goal-icon">
+                          <Target size={25} />
+                        </span>
+                        <div>
+                          <strong>{primaryGoal.name}</strong>
+                          <p>
+                            {display(primaryGoal.current_cents)} <span>de {display(primaryGoal.target_cents)}</span>
+                          </p>
+                        </div>
+                        <span className="goal-percentage">
+                          {calculateProgressPercent(primaryGoal.current_cents, primaryGoal.target_cents)}%
+                        </span>
+                      </div>
+                      <div className="goal-progress">
+                        <span
+                          style={{
+                            width: `${calculateProgressPercent(primaryGoal.current_cents, primaryGoal.target_cents)}%`,
+                          }}
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <p className="py-4 text-sm text-[#5f726a]">Nenhuma meta cadastrada ainda.</p>
+                  )}
+                </section>
+              </div>
+
+              <section className="achievement">
+                <span className="achievement-icon">
+                  <Trophy size={22} />
+                </span>
+                <div>
+                  <strong>Melhorano {currentYear}</strong>
+                  <p>Painel conectado ao Supabase com isolamento por usuário e cálculos em centavos.</p>
+                </div>
+                <span className="achievement-tag">{licenseActive ? "Licença ativa" : "Modo leitura"}</span>
+              </section>
+            </>
+          )}
+
+          <footer id="demo-note">
+            <span className="footer-brand">
+              <Leaf size={14} /> melhorano
+            </span>
+            <p>Dados reais protegidos por RLS · valores em centavos.</p>
+            <span>Mais clareza. Mais possibilidades.</span>
+          </footer>
+        </main>
+      </div>
+
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[#143529]">Novo lançamento</h2>
+              <button type="button" onClick={() => setModalOpen(false)} aria-label="Fechar modal">
+                <X size={20} />
+              </button>
+            </div>
+            {txError && (
+              <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {txError}
+              </div>
+            )}
+            <form onSubmit={handleCreateTransaction} className="mt-4 space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setTxKind("expense")}
+                  className={`rounded-xl border py-2 text-sm font-medium ${
+                    txKind === "expense" ? "border-[#143529] bg-[#143529] text-white" : "border-[#d6e0dc] text-[#143529]"
+                  }`}
+                >
+                  Despesa
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTxKind("income")}
+                  className={`rounded-xl border py-2 text-sm font-medium ${
+                    txKind === "income" ? "border-[#143529] bg-[#143529] text-white" : "border-[#d6e0dc] text-[#143529]"
+                  }`}
+                >
+                  Receita
+                </button>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#143529]">Descrição</label>
+                <input
+                  type="text"
+                  required
+                  value={txDescription}
+                  onChange={(e) => setTxDescription(e.target.value)}
+                  placeholder="Ex: Supermercado ou Salário"
+                  className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#143529]">Valor (R$)</label>
+                  <input
+                    type="text"
+                    required
+                    value={txAmount}
+                    onChange={(e) => setTxAmount(e.target.value)}
+                    placeholder="0,00"
+                    className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#143529]">Data</label>
+                  <input
+                    type="date"
+                    required
+                    value={txDate}
+                    onChange={(e) => setTxDate(e.target.value)}
+                    className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#143529]">Situação</label>
+                <select
+                  value={txStatus}
+                  onChange={(e) => setTxStatus(e.target.value as "paid" | "pending")}
+                  className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                >
+                  <option value="paid">Pago / Recebido</option>
+                  <option value="pending">Pendente</option>
+                </select>
+              </div>
+              <button
+                type="submit"
+                disabled={txSaving}
+                className="w-full rounded-xl bg-[#143529] py-2.5 text-sm font-semibold text-white hover:bg-[#1d4a3a] disabled:opacity-60"
+              >
+                {txSaving ? "Salvando..." : "Salvar lançamento"}
+              </button>
+            </form>
+          </div>
         </div>
-        <div id="goals" className="goals-grid"><section className="card budget-card"><div className="section-heading"><div><h2>Seu orçamento</h2><p>Equilíbrio que cabe na sua rotina.</p></div><span className="small-tag">Este mês</span></div><div className="budget-value"><strong>{display(4250)}</strong><span>de {display(6000)}</span><span className="budget-percent">71%</span></div><div className="budget-progress"><span /></div><div className="budget-bottom"><span><i /> Dentro do planejado</span><span>{display(1750)} disponíveis</span></div></section><section className="card goal-card"><div className="section-heading"><div><h2>Uma meta, mais perto</h2><p>Passo a passo, você chega lá.</p></div><Flag size={19} className="muted-icon" /></div><div className="goal-body"><span className="goal-icon"><Target size={25} /></span><div><strong>Reserva de emergência</strong><p>{display(15000)} <span>de {display(20000)}</span></p></div><span className="goal-percentage">75%</span></div><div className="goal-progress"><span /></div></section></div>
-        <section className="achievement"><span className="achievement-icon"><Trophy size={22} /></span><div><strong>Pequenas vitórias. Grandes mudanças.</strong><p>Você manteve seu balanço positivo por 3 meses seguidos. Continue assim!</p></div><span className="achievement-tag">3 meses de equilíbrio</span></section>
-        <footer id="demo-note"><span className="footer-brand"><Leaf size={14} /> melhorano</span><p>Painel demonstrativo · valores e perfil fictícios · sem conexão com contas reais.</p><span>Mais clareza. Mais possibilidades.</span></footer>
-      </main>
+      )}
     </div>
-  </div>;
+  );
 }
