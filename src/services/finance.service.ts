@@ -61,7 +61,7 @@ export async function fetchDashboardSnapshot(
 ): Promise<DashboardSnapshot> {
   const { start, end } = monthRange(year, monthIndex0);
 
-  const [accountsRes, txRes, upcomingRes, goalsRes] = await Promise.all([
+  const [accountsRes, txRes, allPaidRes, upcomingRes, goalsRes] = await Promise.all([
     supabase.from("accounts").select("*").eq("workspace_id", workspaceId).eq("is_active", true),
     supabase
       .from("transactions")
@@ -70,6 +70,12 @@ export async function fetchDashboardSnapshot(
       .gte("competence_date", start)
       .lte("competence_date", end)
       .order("competence_date", { ascending: false }),
+    supabase
+      .from("transactions")
+      .select("kind, amount_cents, credit_card_id")
+      .eq("workspace_id", workspaceId)
+      .eq("status", "paid")
+      .is("credit_card_id", null),
     supabase
       .from("transactions")
       .select("*")
@@ -83,19 +89,22 @@ export async function fetchDashboardSnapshot(
 
   if (accountsRes.error) throw accountsRes.error;
   if (txRes.error) throw txRes.error;
+  if (allPaidRes.error) throw allPaidRes.error;
   if (upcomingRes.error) throw upcomingRes.error;
   if (goalsRes.error) throw goalsRes.error;
 
   const accounts = (accountsRes.data ?? []) as AccountRecord[];
   const transactions = (txRes.data ?? []) as TransactionRecord[];
+  const allPaid = (allPaidRes.data ?? []) as Array<{ kind: "income" | "expense"; amount_cents: number }>;
   const upcomingPayments = (upcomingRes.data ?? []) as TransactionRecord[];
   const goals = (goalsRes.data ?? []) as GoalRecord[];
 
   const summary = calculateMonthlySummary(transactions);
   const initialSum = accounts.reduce((acc, a) => acc + a.initial_balance_cents, 0);
-  const paidNet = transactions
-    .filter((t) => t.status === "paid")
-    .reduce((acc, t) => acc + (t.kind === "income" ? t.amount_cents : -t.amount_cents), 0);
+  const paidNet = allPaid.reduce(
+    (acc, t) => acc + (t.kind === "income" ? t.amount_cents : -t.amount_cents),
+    0
+  );
 
   return {
     accounts,
@@ -124,6 +133,31 @@ export async function createTransaction(input: {
       ...input,
       paid_at: input.status === "paid" ? input.competence_date : null,
     })
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data as TransactionRecord;
+}
+
+export async function updateTransaction(
+  id: string,
+  input: {
+    kind: "income" | "expense";
+    description: string;
+    amount_cents: number;
+    competence_date: string;
+    due_date?: string | null;
+    status: "pending" | "paid";
+  }
+) {
+  const { data, error } = await supabase
+    .from("transactions")
+    .update({
+      ...input,
+      paid_at: input.status === "paid" ? input.competence_date : null,
+    })
+    .eq("id", id)
     .select()
     .single();
 

@@ -3,6 +3,8 @@ import {
   calculateAccountBalance,
   calculateMonthlySummary,
   calculateProgressPercent,
+  calculateWorkspaceBalance,
+  filterTransactions,
   formatBRL,
   parseBRLToCents,
   splitInstallments,
@@ -10,9 +12,15 @@ import {
 
 describe("Motor financeiro (centavos)", () => {
   it("divide parcelas somando exatamente o valor original", () => {
-    const parts = splitInstallments(10000, 3); // R$ 100,00 em 3x
+    const parts = splitInstallments(10000, 3);
     expect(parts).toEqual([3334, 3333, 3333]);
     expect(parts.reduce((acc, v) => acc + v, 0)).toBe(10000);
+  });
+
+  it("rejeita valores ou parcelas inválidas em splitInstallments", () => {
+    expect(() => splitInstallments(0, 3)).toThrow();
+    expect(() => splitInstallments(-100, 3)).toThrow();
+    expect(() => splitInstallments(1000, 0)).toThrow();
   });
 
   it("calcula resumo mensal ignorando lançamentos cancelados", () => {
@@ -37,6 +45,38 @@ describe("Motor financeiro (centavos)", () => {
       transfersOutCents: 30000,
     });
     expect(balance).toBe(420000);
+  });
+
+  it("calcula saldo global somando contas ativas, ignorando inativas, pendentes e compras no cartão", () => {
+    const balance = calculateWorkspaceBalance(
+      [
+        { initial_balance_cents: 100000, is_active: true },
+        { initial_balance_cents: 50000, is_active: true },
+        { initial_balance_cents: 999900, is_active: false },
+      ],
+      [
+        { kind: "income", amount_cents: 200000, status: "paid", credit_card_id: null },
+        { kind: "expense", amount_cents: 80000, status: "paid", credit_card_id: null },
+        { kind: "expense", amount_cents: 30000, status: "pending", credit_card_id: null },
+        { kind: "expense", amount_cents: 45000, status: "paid", credit_card_id: "card-1" },
+      ]
+    );
+    // 1000 + 500 + 2000 - 800 = 2700 (270000 centavos)
+    expect(balance).toBe(270000);
+  });
+
+  it("filtra lançamentos por tipo e busca na descrição", () => {
+    const items = [
+      { kind: "income" as const, description: "Salário Mensal" },
+      { kind: "expense" as const, description: "Supermercado" },
+      { kind: "expense" as const, description: "Aluguel" },
+    ];
+
+    expect(filterTransactions(items, "income", "")).toHaveLength(1);
+    expect(filterTransactions(items, "expense", "merc")).toEqual([
+      { kind: "expense", description: "Supermercado" },
+    ]);
+    expect(filterTransactions(items, "all", "al")).toHaveLength(2);
   });
 
   it("formata e converte valores BRL corretamente", () => {

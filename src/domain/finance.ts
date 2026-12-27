@@ -103,3 +103,48 @@ export function calculateProgressPercent(currentCents: number, targetCents: numb
   if (targetCents <= 0) return 0;
   return Math.min(100, Math.max(0, Math.round((currentCents / targetCents) * 100)));
 }
+
+export interface WorkspaceBalanceAccount {
+  initial_balance_cents: number;
+  is_active: boolean;
+}
+
+export interface WorkspaceBalanceTransaction {
+  kind: "income" | "expense";
+  amount_cents: number;
+  status: "pending" | "paid" | "overdue" | "canceled";
+  credit_card_id?: string | null;
+}
+
+/**
+ * Calcula o saldo global do espaço financeiro:
+ * - Soma initial_balance_cents apenas de contas ativas
+ * - Soma receitas pagas e subtrai despesas pagas que não sejam compras no cartão de crédito
+ * - Ignora lançamentos pendentes, vencidos ou cancelados
+ * - Transferências entre contas se anulam no saldo global (+entrada -saída = 0)
+ */
+export function calculateWorkspaceBalance(
+  accounts: WorkspaceBalanceAccount[],
+  transactions: WorkspaceBalanceTransaction[]
+): number {
+  const initialSum = accounts
+    .filter((a) => a.is_active)
+    .reduce((acc, a) => acc + a.initial_balance_cents, 0);
+
+  const paidNet = transactions
+    .filter((t) => t.status === "paid" && !t.credit_card_id)
+    .reduce((acc, t) => acc + (t.kind === "income" ? t.amount_cents : -t.amount_cents), 0);
+
+  return initialSum + paidNet;
+}
+
+export function filterTransactions<T extends { kind: "income" | "expense"; description: string }>(
+  items: T[],
+  kindFilter: "all" | "income" | "expense",
+  search: string
+): T[] {
+  const normalized = search.trim().toLowerCase();
+  return items
+    .filter((t) => kindFilter === "all" || t.kind === kindFilter)
+    .filter((t) => !normalized || t.description.toLowerCase().includes(normalized));
+}

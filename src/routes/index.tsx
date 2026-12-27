@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   ArrowDownLeft,
+  ArrowDownRight,
   ArrowUpRight,
   BarChart3,
   CalendarDays,
@@ -19,16 +20,25 @@ import {
   Leaf,
   LogOut,
   Menu,
+  Pencil,
   PiggyBank,
   Plus,
+  Search,
   Sparkles,
   Target,
+  Trash2,
   Trophy,
   Wallet,
   X,
 } from "lucide-react";
 import { fetchUserContext, signOut } from "@/services/auth.service";
-import { createTransaction, fetchDashboardSnapshot } from "@/services/finance.service";
+import {
+  createTransaction,
+  deleteTransaction,
+  fetchDashboardSnapshot,
+  updateTransaction,
+  type TransactionRecord,
+} from "@/services/finance.service";
 import { formatBRL, parseBRLToCents, calculateProgressPercent } from "@/domain/finance";
 import { isLicenseActive } from "@/types/database";
 
@@ -62,6 +72,9 @@ function Dashboard() {
   const [menu, setMenu] = useState(false);
   const [ready, setReady] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingTx, setEditingTx] = useState<TransactionRecord | null>(null);
+  const [txSearch, setTxSearch] = useState("");
+  const [txKindFilter, setTxKindFilter] = useState<"all" | "income" | "expense">("all");
 
   // Form state for new transaction
   const [txKind, setTxKind] = useState<"income" | "expense">("expense");
@@ -122,7 +135,29 @@ function Dashboard() {
     return Array.from(byDay.values()).sort((a, b) => a.day.localeCompare(b.day));
   }, [snapshot?.transactions]);
 
-  async function handleCreateTransaction(e: FormEvent) {
+  function openCreateModal() {
+    setEditingTx(null);
+    setTxKind("expense");
+    setTxDescription("");
+    setTxAmount("");
+    setTxDate(new Date().toISOString().slice(0, 10));
+    setTxStatus("paid");
+    setTxError(null);
+    setModalOpen(true);
+  }
+
+  function openEditModal(tx: TransactionRecord) {
+    setEditingTx(tx);
+    setTxKind(tx.kind);
+    setTxDescription(tx.description);
+    setTxAmount((tx.amount_cents / 100).toFixed(2).replace(".", ","));
+    setTxDate(tx.competence_date);
+    setTxStatus(tx.status === "pending" ? "pending" : "paid");
+    setTxError(null);
+    setModalOpen(true);
+  }
+
+  async function handleSaveTransaction(e: FormEvent) {
     e.preventDefault();
     if (!workspaceId || !userContext?.userId) return;
     setTxError(null);
@@ -135,18 +170,30 @@ function Dashboard() {
 
     setTxSaving(true);
     try {
-      await createTransaction({
-        workspace_id: workspaceId,
-        created_by: userContext.userId,
-        kind: txKind,
-        description: txDescription.trim(),
-        amount_cents: amountCents,
-        competence_date: txDate,
-        due_date: txStatus === "pending" ? txDate : null,
-        status: txStatus,
-      });
+      if (editingTx) {
+        await updateTransaction(editingTx.id, {
+          kind: txKind,
+          description: txDescription.trim(),
+          amount_cents: amountCents,
+          competence_date: txDate,
+          due_date: txStatus === "pending" ? txDate : null,
+          status: txStatus,
+        });
+      } else {
+        await createTransaction({
+          workspace_id: workspaceId,
+          created_by: userContext.userId,
+          kind: txKind,
+          description: txDescription.trim(),
+          amount_cents: amountCents,
+          competence_date: txDate,
+          due_date: txStatus === "pending" ? txDate : null,
+          status: txStatus,
+        });
+      }
       setTxDescription("");
       setTxAmount("");
+      setEditingTx(null);
       setModalOpen(false);
       await queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] });
     } catch (err) {
@@ -157,6 +204,19 @@ function Dashboard() {
       );
     } finally {
       setTxSaving(false);
+    }
+  }
+
+  async function handleDeleteTransaction(tx: TransactionRecord) {
+    if (!workspaceId) return;
+    if (!window.confirm(`Excluir o lançamento "${tx.description}"?`)) return;
+    try {
+      await deleteTransaction(tx.id);
+      await queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] });
+    } catch (err) {
+      window.alert(
+        err instanceof Error ? err.message : "Não foi possível excluir o lançamento."
+      );
     }
   }
 
@@ -296,7 +356,7 @@ function Dashboard() {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                onClick={() => setModalOpen(true)}
+                onClick={openCreateModal}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#143529] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1d4a3a]"
               >
                 <Plus size={16} /> Novo lançamento
@@ -329,7 +389,15 @@ function Dashboard() {
           ) : (
             <>
               <div className="summary-grid">
-                <section className="balance-card" aria-label="Saldo disponível">
+                <section
+                  className="balance-card"
+                  aria-label="Saldo disponível"
+                  style={
+                    totalBalanceCents < 0
+                      ? { background: "linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%)" }
+                      : undefined
+                  }
+                >
                   <div className="balance-top">
                     <span>
                       <Wallet size={17} /> Saldo disponível
@@ -348,9 +416,10 @@ function Dashboard() {
                   </div>
                   <div className="balance-bottom">
                     <span className="balance-trend">
-                      <ArrowUpRight size={15} /> {summary.savingsRatePercent}%
+                      {totalBalanceCents < 0 ? <ArrowDownRight size={15} /> : <ArrowUpRight size={15} />}{" "}
+                      {totalBalanceCents < 0 ? "Saldo negativo" : `${summary.savingsRatePercent}%`}
                     </span>
-                    <span>taxa de economia no mês</span>
+                    <span>{totalBalanceCents < 0 ? "atenção às despesas" : "taxa de economia no mês"}</span>
                   </div>
                   <div className="balance-decoration" aria-hidden="true">
                     <Leaf />
@@ -391,16 +460,28 @@ function Dashboard() {
                       <PiggyBank size={19} />
                     </span>
                     <span>Economia do mês</span>
-                    <ArrowUpRight className="metric-arrow" size={16} />
+                    {summary.savingsCents < 0 ? (
+                      <ArrowDownRight className="metric-arrow text-red-600" size={16} />
+                    ) : (
+                      <ArrowUpRight className="metric-arrow" size={16} />
+                    )}
                   </div>
-                  <strong>{display(summary.savingsCents)}</strong>
+                  <strong className={summary.savingsCents < 0 ? "text-red-600" : undefined}>
+                    {display(summary.savingsCents)}
+                  </strong>
                   <div className="metric-foot">
-                    <span className="positive">{summary.savingsRatePercent}% da receita</span>
+                    <span className={summary.savingsCents < 0 ? "font-semibold text-red-600" : "positive"}>
+                      {summary.savingsRatePercent}% da receita
+                    </span>
                   </div>
                   <div className="savings-track">
                     <span style={{ width: `${Math.min(100, Math.max(0, summary.savingsRatePercent))}%` }} />
                   </div>
-                  <small>Calculado com base nos lançamentos reais.</small>
+                  <small>
+                    {summary.savingsCents < 0
+                      ? "Despesas acima das receitas neste mês."
+                      : "Calculado com base nos lançamentos reais."}
+                  </small>
                 </section>
               </div>
 
@@ -427,13 +508,14 @@ function Dashboard() {
                   </div>
                   <div className="period-result">
                     <span>Resultado do período</span>
-                    <strong>
-                      {display(summary.savingsCents)} <ArrowUpRight size={16} />
+                    <strong className={summary.savingsCents < 0 ? "text-red-600" : undefined}>
+                      {display(summary.savingsCents)}{" "}
+                      {summary.savingsCents < 0 ? <ArrowDownRight size={16} /> : <ArrowUpRight size={16} />}
                     </strong>
                   </div>
                 </div>
                 <div className="financial-chart" data-testid="financial-chart" aria-label="Gráfico de receitas e despesas ao longo do mês">
-                  {ready && chartData.length > 0 ? (
+                  {ready && chartData.length >= 2 ? (
                     <ResponsiveContainer width="100%" height="100%">
                       <ComposedChart data={chartData} margin={{ top: 18, right: 12, left: -12, bottom: 0 }}>
                         <defs>
@@ -476,8 +558,10 @@ function Dashboard() {
                       </ComposedChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="flex h-full items-center justify-center text-sm text-[#5f726a]">
-                      Nenhum lançamento registrado em {monthName} {currentYear}. Clique em &ldquo;Novo lançamento&rdquo; para começar.
+                    <div className="flex h-full items-center justify-center px-6 text-center text-sm text-[#5f726a]">
+                      {chartData.length === 1
+                        ? `Você já tem movimentações em 1 dia de ${monthName}. Registre lançamentos em mais dias para visualizar a linha de evolução.`
+                        : `Nenhum lançamento registrado em ${monthName} ${currentYear}. Clique em "Novo lançamento" para começar.`}
                     </div>
                   )}
                 </div>
@@ -573,6 +657,75 @@ function Dashboard() {
                 </section>
               </div>
 
+              <section className="card p-6">
+                <div className="section-heading">
+                  <div>
+                    <h2>Lançamentos de {monthName}</h2>
+                    <p>Edite, filtre ou exclua suas movimentações do mês.</p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative">
+                      <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#5f726a]" />
+                      <input
+                        type="text"
+                        value={txSearch}
+                        onChange={(e) => setTxSearch(e.target.value)}
+                        placeholder="Buscar..."
+                        className="rounded-xl border border-[#d6e0dc] py-1.5 pl-8 pr-3 text-xs outline-none focus:border-[#143529]"
+                      />
+                    </div>
+                    <select
+                      value={txKindFilter}
+                      onChange={(e) => setTxKindFilter(e.target.value as "all" | "income" | "expense")}
+                      className="rounded-xl border border-[#d6e0dc] px-3 py-1.5 text-xs outline-none focus:border-[#143529]"
+                    >
+                      <option value="all">Todos</option>
+                      <option value="income">Receitas</option>
+                      <option value="expense">Despesas</option>
+                    </select>
+                  </div>
+                </div>
+                <div className="mt-4 divide-y divide-[#eef2f0]">
+                  {(snapshot?.transactions ?? [])
+                    .filter((t) => txKindFilter === "all" || t.kind === txKindFilter)
+                    .filter((t) => t.description.toLowerCase().includes(txSearch.toLowerCase()))
+                    .map((tx) => (
+                      <div key={tx.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                        <div className="min-w-0 flex-1">
+                          <strong className="block truncate text-[#143529]">{tx.description}</strong>
+                          <small className="text-xs text-[#5f726a]">
+                            {tx.competence_date} · {tx.status === "paid" ? "Pago" : "Pendente"}
+                          </small>
+                        </div>
+                        <strong className={tx.kind === "income" ? "text-emerald-700" : "text-red-600"}>
+                          {tx.kind === "income" ? "+" : "-"} {display(tx.amount_cents)}
+                        </strong>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(tx)}
+                            aria-label={`Editar ${tx.description}`}
+                            className="rounded-lg p-1.5 text-[#5f726a] hover:bg-[#f2f5f3] hover:text-[#143529]"
+                          >
+                            <Pencil size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTransaction(tx)}
+                            aria-label={`Excluir ${tx.description}`}
+                            className="rounded-lg p-1.5 text-[#5f726a] hover:bg-red-50 hover:text-red-600"
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  {(snapshot?.transactions ?? []).length === 0 && (
+                    <p className="py-4 text-center text-sm text-[#5f726a]">Nenhum lançamento neste mês.</p>
+                  )}
+                </div>
+              </section>
+
               <section className="achievement">
                 <span className="achievement-icon">
                   <Trophy size={22} />
@@ -600,7 +753,9 @@ function Dashboard() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#143529]">Novo lançamento</h2>
+              <h2 className="text-lg font-bold text-[#143529]">
+                {editingTx ? "Editar lançamento" : "Novo lançamento"}
+              </h2>
               <button type="button" onClick={() => setModalOpen(false)} aria-label="Fechar modal">
                 <X size={20} />
               </button>
@@ -610,7 +765,7 @@ function Dashboard() {
                 {txError}
               </div>
             )}
-            <form onSubmit={handleCreateTransaction} className="mt-4 space-y-3">
+            <form onSubmit={handleSaveTransaction} className="mt-4 space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
