@@ -4,6 +4,7 @@ import { Leaf, Loader2 } from "lucide-react";
 import {
   resetPasswordForEmail,
   signInWithEmail,
+  signInWithGoogle,
   signUpWithEmail,
 } from "@/services/auth.service";
 
@@ -51,6 +52,17 @@ function LoginPage() {
     }
   }
 
+  async function handleGoogleLogin() {
+    setError(null);
+    setLoading(true);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao entrar com Google.");
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#f6f8f7] px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-[#e3e9e6] bg-white p-8 shadow-sm">
@@ -83,7 +95,25 @@ function LoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        {mode !== "reset" && (
+          <div className="mt-6">
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handleGoogleLogin}
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-[#d6e0dc] bg-white px-4 py-2.5 text-sm font-medium text-[#143529] transition hover:bg-[#f6f8f7] disabled:opacity-60"
+            >
+              Continuar com Google
+            </button>
+            <div className="my-4 flex items-center gap-3 text-xs text-[#8a9b94]">
+              <span className="h-px flex-1 bg-[#e3e9e6]" />
+              ou com e-mail
+              <span className="h-px flex-1 bg-[#e3e9e6]" />
+            </div>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           {mode === "signup" && (
             <div>
               <label className="mb-1.5 block text-sm font-medium text-[#143529]">Nome completo</label>
