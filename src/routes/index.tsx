@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   ArrowDownLeft,
   ArrowDownRight,
@@ -485,6 +485,73 @@ function Dashboard() {
                 </section>
               </div>
 
+              <section className="card p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <h2 className="text-base font-bold text-[#143529]">Como seu dinheiro está?</h2>
+                    <p className="text-xs text-[#5f726a]">
+                      {monthName} de {currentYear}
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      summary.savingsCents < 0
+                        ? "bg-red-50 text-red-700"
+                        : summary.savingsCents > 0
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-[#eef2f0] text-[#5f726a]"
+                    }`}
+                  >
+                    {summary.savingsCents < 0
+                      ? "Resultado negativo"
+                      : summary.savingsCents > 0
+                        ? "Resultado positivo"
+                        : "Em equilíbrio"}
+                  </span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div>
+                    <span className="text-xs text-[#5f726a]">Entrou</span>
+                    <strong className="mt-0.5 block text-lg font-bold text-emerald-700">
+                      {display(summary.incomeCents)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-xs text-[#5f726a]">Saiu</span>
+                    <strong className="mt-0.5 block text-lg font-bold text-[#d96b43]">
+                      {display(summary.expenseCents)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-xs text-[#5f726a]">Resultado do mês</span>
+                    <strong
+                      className={`mt-0.5 block text-lg font-bold ${
+                        summary.savingsCents < 0
+                          ? "text-red-600"
+                          : summary.savingsCents > 0
+                            ? "text-emerald-700"
+                            : "text-[#5f726a]"
+                      }`}
+                    >
+                      {display(summary.savingsCents)}
+                    </strong>
+                  </div>
+                </div>
+
+                <p className="mt-3 text-xs text-[#5f726a]">
+                  {summary.incomeCents === 0 && summary.expenseCents === 0
+                    ? `Nenhum lançamento registrado em ${monthName}.`
+                    : summary.savingsCents < 0
+                      ? `Você gastou ${display(Math.abs(summary.savingsCents))} a mais do que recebeu.`
+                      : summary.savingsCents > 0
+                        ? `Você economizou ${display(summary.savingsCents)} neste mês.`
+                        : "Suas receitas e despesas estão empatadas neste mês."}
+                  {summary.incomeCents > 0 &&
+                    ` (Gastou ${Math.round((summary.expenseCents / summary.incomeCents) * 100)}% do que recebeu.)`}
+                </p>
+              </section>
+
               <section id="evolution" className="card evolution-card">
                 <div className="section-heading">
                   <div>
@@ -526,25 +593,19 @@ function Dashboard() {
                 <div
                   className="financial-chart"
                   data-testid="financial-chart"
-                  aria-label="Gráfico de receitas e despesas ao longo do mês"
-                  style={chartData.length < 2 ? { height: "auto", minHeight: "130px", padding: "12px 0" } : undefined}
+                  aria-label="Gráfico de receitas e despesas por dia"
+                  style={chartData.length === 0 ? { height: "auto", minHeight: "120px", padding: "12px 0" } : undefined}
                 >
-                  {ready && chartData.length >= 2 ? (
+                  {ready && chartData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart data={chartData} margin={{ top: 18, right: 12, left: -12, bottom: 0 }}>
-                        <defs>
-                          <linearGradient id="incomeFill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="var(--chart-income)" stopOpacity={0.12} />
-                            <stop offset="100%" stopColor="var(--chart-income)" stopOpacity={0.01} />
-                          </linearGradient>
-                        </defs>
+                      <BarChart data={chartData} margin={{ top: 18, right: 12, left: -12, bottom: 0 }}>
                         <CartesianGrid stroke="var(--border)" strokeDasharray="4 5" vertical={false} />
                         <XAxis
                           dataKey="day"
                           axisLine={false}
                           tickLine={false}
                           tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-                          tickMargin={14}
+                          tickMargin={12}
                           tickFormatter={(day: string) => `${day} ${monthName.slice(0, 3).toLowerCase()}`}
                         />
                         <YAxis
@@ -559,81 +620,10 @@ function Dashboard() {
                           labelFormatter={(day) => `${day} de ${monthName.toLowerCase()}`}
                           contentStyle={{ borderRadius: 12, border: "1px solid var(--border)", fontSize: 12 }}
                         />
-                        <Area
-                          isAnimationActive={false}
-                          type="monotone"
-                          dataKey="income"
-                          name="Receitas"
-                          stroke="var(--chart-income)"
-                          strokeWidth={3.5}
-                          fill="url(#incomeFill)"
-                        />
-                        <Line isAnimationActive={false} type="monotone" dataKey="expense" name="Despesas" stroke="var(--chart-expense)" strokeWidth={3} dot={false} />
-                      </ComposedChart>
+                        <Bar isAnimationActive={false} dataKey="income" name="Receitas" fill="var(--chart-income)" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                        <Bar isAnimationActive={false} dataKey="expense" name="Despesas" fill="var(--chart-expense)" radius={[6, 6, 0, 0]} maxBarSize={28} />
+                      </BarChart>
                     </ResponsiveContainer>
-                  ) : chartData.length === 1 ? (
-                    (() => {
-                      const single = chartData[0]!;
-                      const incomeCents = Math.round(single.income * 100);
-                      const expenseCents = Math.round(single.expense * 100);
-                      const dayNetCents = incomeCents - expenseCents;
-                      const maxVal = Math.max(incomeCents, expenseCents, 1);
-                      const incomePct = Math.round((incomeCents / maxVal) * 100);
-                      const expensePct = Math.round((expenseCents / maxVal) * 100);
-
-                      return (
-                        <div className="space-y-4 py-2">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-xs font-semibold uppercase tracking-wider text-[#5f726a]">
-                              Comparativo de {single.day} de {monthName.toLowerCase()}
-                            </span>
-                            <span
-                              className={`text-sm font-bold ${
-                                dayNetCents < 0
-                                  ? "text-red-600"
-                                  : dayNetCents > 0
-                                    ? "text-emerald-700"
-                                    : "text-[#5f726a]"
-                              }`}
-                            >
-                              Resultado do dia: {display(dayNetCents)}
-                            </span>
-                          </div>
-
-                          <div className="space-y-3">
-                            <div>
-                              <div className="mb-1 flex items-center justify-between text-xs">
-                                <span className="font-medium text-[#143529]">Receitas</span>
-                                <strong className="text-emerald-700">{display(incomeCents)}</strong>
-                              </div>
-                              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#eef2f0]">
-                                <div
-                                  className="h-full rounded-full bg-[#2f9e66] transition-all"
-                                  style={{ width: `${incomePct}%` }}
-                                />
-                              </div>
-                            </div>
-
-                            <div>
-                              <div className="mb-1 flex items-center justify-between text-xs">
-                                <span className="font-medium text-[#143529]">Despesas</span>
-                                <strong className="text-red-600">{display(expenseCents)}</strong>
-                              </div>
-                              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#eef2f0]">
-                                <div
-                                  className="h-full rounded-full bg-[#e07a5f] transition-all"
-                                  style={{ width: `${expensePct}%` }}
-                                />
-                              </div>
-                            </div>
-                          </div>
-
-                          <p className="text-xs text-[#5f726a]">
-                            Você registrou movimentações em 1 dia de {monthName}. Registre lançamentos em mais dias para visualizar a linha de evolução.
-                          </p>
-                        </div>
-                      );
-                    })()
                   ) : (
                     <div className="flex items-center justify-center rounded-xl border border-dashed border-[#d6e0dc] bg-[#f9fbfa] px-6 py-6 text-center text-sm text-[#5f726a]">
                       Nenhum lançamento registrado em {monthName} {currentYear}. Clique em &ldquo;Novo lançamento&rdquo; para começar.
