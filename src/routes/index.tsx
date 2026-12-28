@@ -526,7 +526,7 @@ function Dashboard() {
                   <div>
                     <span className="text-xs text-[#5f726a]">Resultado do mês</span>
                     <strong
-                      className={`mt-0.5 block text-lg font-bold ${
+                      className={`mt-0.5 block text-xl font-extrabold ${
                         summary.savingsCents < 0
                           ? "text-red-600"
                           : summary.savingsCents > 0
@@ -597,29 +597,36 @@ function Dashboard() {
                   style={chartData.length === 0 ? { height: "auto", minHeight: "120px", padding: "12px 0" } : undefined}
                 >
                   {ready && chartData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={chartData}
-                        barGap={6}
-                        barCategoryGap="32%"
-                        margin={{ top: 18, right: 12, left: -12, bottom: 0 }}
+                    <div className="h-full w-full overflow-x-auto">
+                      <div
+                        className="h-full"
+                        style={{
+                          minWidth: chartData.length > 5 ? `${chartData.length * 64}px` : "100%",
+                        }}
                       >
-                        <CartesianGrid stroke="var(--border)" strokeDasharray="4 5" vertical={false} />
-                        <XAxis
-                          dataKey="day"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fill: "#143529", fontSize: 12, fontWeight: 600 }}
-                          tickMargin={10}
-                          tickFormatter={(day: string) => `${day} ${monthName.slice(0, 3).toUpperCase()}`}
-                        />
-                        <YAxis
-                          axisLine={false}
-                          tickLine={false}
-                          width={65}
-                          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-                          tickFormatter={(value: number) => (visible ? `R$ ${value}` : "•••")}
-                        />
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart
+                            data={chartData}
+                            barGap={6}
+                            barCategoryGap="32%"
+                            margin={{ top: 18, right: 12, left: -8, bottom: 0 }}
+                          >
+                            <CartesianGrid stroke="var(--border)" strokeDasharray="4 5" vertical={false} />
+                            <XAxis
+                              dataKey="day"
+                              axisLine={false}
+                              tickLine={false}
+                              tick={{ fill: "#143529", fontSize: 12, fontWeight: 600 }}
+                              tickMargin={10}
+                              tickFormatter={(day: string) => `${day} ${monthName.slice(0, 3).toUpperCase()}`}
+                            />
+                            <YAxis
+                              axisLine={false}
+                              tickLine={false}
+                              width={48}
+                              tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                              tickFormatter={(value: number) => (visible ? `R$ ${value}` : "•••")}
+                            />
                         <Tooltip
                           cursor={{ fill: "rgba(20, 53, 41, 0.04)" }}
                           content={({ active, payload, label }) => {
@@ -657,6 +664,8 @@ function Dashboard() {
                         <Bar isAnimationActive={false} dataKey="expense" name="Despesas" fill="var(--chart-expense)" radius={[6, 6, 0, 0]} maxBarSize={28} />
                       </BarChart>
                     </ResponsiveContainer>
+                      </div>
+                    </div>
                   ) : (
                     <div className="flex items-center justify-center rounded-xl border border-dashed border-[#d6e0dc] bg-[#f9fbfa] px-6 py-6 text-center text-sm text-[#5f726a]">
                       Nenhum lançamento registrado em {monthName} {currentYear}. Clique em &ldquo;Novo lançamento&rdquo; para começar.
