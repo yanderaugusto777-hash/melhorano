@@ -289,11 +289,19 @@ function Dashboard() {
         </a>
         <div className="workspace-label">SEU ESPAÇO FINANCEIRO</div>
         <nav aria-label="Navegação principal">
-          {navItems.map(({ label, icon: Icon, href }, i) => (
-            <a key={label} href={href} className={`nav-item ${i === 0 ? "active" : ""}`} onClick={() => setMenu(false)}>
+          <Link to="/" className="nav-item active" onClick={() => setMenu(false)}>
+            <LayoutDashboard size={19} />
+            Visão geral
+            <span className="active-dot" />
+          </Link>
+          <Link to="/evolucao" className="nav-item" onClick={() => setMenu(false)}>
+            <BarChart3 size={19} />
+            Evolução financeira
+          </Link>
+          {navItems.slice(2).map(({ label, icon: Icon, href }) => (
+            <a key={label} href={href} className="nav-item" onClick={() => setMenu(false)}>
               <Icon size={19} />
               {label}
-              {i === 0 && <span className="active-dot" />}
             </a>
           ))}
         </nav>
