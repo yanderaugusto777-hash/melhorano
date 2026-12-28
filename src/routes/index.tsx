@@ -572,22 +572,68 @@ function Dashboard() {
                       </ComposedChart>
                     </ResponsiveContainer>
                   ) : chartData.length === 1 ? (
-                    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-[#d6e0dc] bg-[#f9fbfa] px-6 py-5 text-center">
-                      <div className="flex flex-wrap items-center justify-center gap-6 text-sm">
-                        <span className="font-medium text-[#143529]">
-                          Dia {chartData[0]!.day} de {monthName}:
-                        </span>
-                        <span className="font-semibold text-emerald-700">
-                          Receitas: {display(Math.round(chartData[0]!.income * 100))}
-                        </span>
-                        <span className="font-semibold text-red-600">
-                          Despesas: {display(Math.round(chartData[0]!.expense * 100))}
-                        </span>
-                      </div>
-                      <p className="text-xs text-[#5f726a]">
-                        Você já tem movimentações em 1 dia de {monthName}. Registre lançamentos em mais dias para visualizar a linha de evolução.
-                      </p>
-                    </div>
+                    (() => {
+                      const single = chartData[0]!;
+                      const incomeCents = Math.round(single.income * 100);
+                      const expenseCents = Math.round(single.expense * 100);
+                      const dayNetCents = incomeCents - expenseCents;
+                      const maxVal = Math.max(incomeCents, expenseCents, 1);
+                      const incomePct = Math.round((incomeCents / maxVal) * 100);
+                      const expensePct = Math.round((expenseCents / maxVal) * 100);
+
+                      return (
+                        <div className="space-y-4 py-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-[#5f726a]">
+                              Comparativo de {single.day} de {monthName.toLowerCase()}
+                            </span>
+                            <span
+                              className={`text-sm font-bold ${
+                                dayNetCents < 0
+                                  ? "text-red-600"
+                                  : dayNetCents > 0
+                                    ? "text-emerald-700"
+                                    : "text-[#5f726a]"
+                              }`}
+                            >
+                              Resultado do dia: {display(dayNetCents)}
+                            </span>
+                          </div>
+
+                          <div className="space-y-3">
+                            <div>
+                              <div className="mb-1 flex items-center justify-between text-xs">
+                                <span className="font-medium text-[#143529]">Receitas</span>
+                                <strong className="text-emerald-700">{display(incomeCents)}</strong>
+                              </div>
+                              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#eef2f0]">
+                                <div
+                                  className="h-full rounded-full bg-[#2f9e66] transition-all"
+                                  style={{ width: `${incomePct}%` }}
+                                />
+                              </div>
+                            </div>
+
+                            <div>
+                              <div className="mb-1 flex items-center justify-between text-xs">
+                                <span className="font-medium text-[#143529]">Despesas</span>
+                                <strong className="text-red-600">{display(expenseCents)}</strong>
+                              </div>
+                              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#eef2f0]">
+                                <div
+                                  className="h-full rounded-full bg-[#e07a5f] transition-all"
+                                  style={{ width: `${expensePct}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+
+                          <p className="text-xs text-[#5f726a]">
+                            Você registrou movimentações em 1 dia de {monthName}. Registre lançamentos em mais dias para visualizar a linha de evolução.
+                          </p>
+                        </div>
+                      );
+                    })()
                   ) : (
                     <div className="flex items-center justify-center rounded-xl border border-dashed border-[#d6e0dc] bg-[#f9fbfa] px-6 py-6 text-center text-sm text-[#5f726a]">
                       Nenhum lançamento registrado em {monthName} {currentYear}. Clique em &ldquo;Novo lançamento&rdquo; para começar.
