@@ -169,3 +169,20 @@ export async function deleteTransaction(id: string) {
   const { error } = await supabase.from("transactions").delete().eq("id", id);
   if (error) throw error;
 }
+
+export async function fetchTransactionsByRange(
+  workspaceId: string,
+  startDate: string,
+  endDate: string
+): Promise<TransactionRecord[]> {
+  const { data, error } = await supabase
+    .from("transactions")
+    .select("*")
+    .eq("workspace_id", workspaceId)
+    .gte("competence_date", startDate)
+    .lte("competence_date", endDate)
+    .order("competence_date", { ascending: true });
+
+  if (error) throw error;
+  return (data ?? []) as TransactionRecord[];
+}

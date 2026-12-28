@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -132,7 +132,7 @@ function Dashboard() {
       else entry.expense += tx.amount_cents / 100;
       byDay.set(day, entry);
     }
-    return Array.from(byDay.values()).sort((a, b) => a.day.localeCompare(b.day));
+    return Array.from(byDay.values()).sort((a, b) => a.day.localeCompare(b.day)).slice(-7);
   }, [snapshot?.transactions]);
 
   function openCreateModal() {
@@ -555,12 +555,15 @@ function Dashboard() {
               <section id="evolution" className="card evolution-card">
                 <div className="section-heading">
                   <div>
-                    <h2>Evolução financeira</h2>
-                    <p>Uma visão clara de como seu dinheiro se movimenta.</p>
+                    <h2>Últimos 7 dias</h2>
+                    <p>Entradas e saídas recentes do mês.</p>
                   </div>
-                  <span className="small-tag">
-                    {monthName} {currentYear}
-                  </span>
+                  <Link
+                    to="/evolucao"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#143529] hover:underline"
+                  >
+                    Ver evolução financeira <ArrowUpRight size={14} />
+                  </Link>
                 </div>
                 <div className="chart-heading">
                   <div className="chart-legend">
@@ -609,7 +612,7 @@ function Dashboard() {
                             data={chartData}
                             barGap={6}
                             barCategoryGap="32%"
-                            margin={{ top: 18, right: 12, left: -8, bottom: 0 }}
+                            margin={{ top: 18, right: 12, left: 0, bottom: 0 }}
                           >
                             <CartesianGrid stroke="var(--border)" strokeDasharray="4 5" vertical={false} />
                             <XAxis
@@ -623,9 +626,11 @@ function Dashboard() {
                             <YAxis
                               axisLine={false}
                               tickLine={false}
-                              width={48}
+                              width={56}
                               tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
-                              tickFormatter={(value: number) => (visible ? `R$ ${value}` : "•••")}
+                              tickFormatter={(value: number) =>
+                                !visible ? "•••" : value >= 1000 ? `R$ ${(value / 1000).toFixed(1)}k` : `R$ ${value}`
+                              }
                             />
                         <Tooltip
                           cursor={{ fill: "rgba(20, 53, 41, 0.04)" }}
