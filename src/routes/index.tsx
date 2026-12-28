@@ -82,6 +82,7 @@ function Dashboard() {
   const [txAmount, setTxAmount] = useState("");
   const [txDate, setTxDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [txStatus, setTxStatus] = useState<"paid" | "pending">("paid");
+  const [txAccountId, setTxAccountId] = useState<string>("");
   const [txError, setTxError] = useState<string | null>(null);
   const [txSaving, setTxSaving] = useState(false);
 
@@ -142,6 +143,7 @@ function Dashboard() {
     setTxAmount("");
     setTxDate(new Date().toISOString().slice(0, 10));
     setTxStatus("paid");
+    setTxAccountId(snapshot?.accounts[0]?.id ?? "");
     setTxError(null);
     setModalOpen(true);
   }
@@ -153,6 +155,7 @@ function Dashboard() {
     setTxAmount((tx.amount_cents / 100).toFixed(2).replace(".", ","));
     setTxDate(tx.competence_date);
     setTxStatus(tx.status === "pending" ? "pending" : "paid");
+    setTxAccountId(tx.account_id ?? "");
     setTxError(null);
     setModalOpen(true);
   }
@@ -178,6 +181,7 @@ function Dashboard() {
           competence_date: txDate,
           due_date: txStatus === "pending" ? txDate : null,
           status: txStatus,
+          account_id: txAccountId || null,
         });
       } else {
         await createTransaction({
@@ -189,6 +193,7 @@ function Dashboard() {
           competence_date: txDate,
           due_date: txStatus === "pending" ? txDate : null,
           status: txStatus,
+          account_id: txAccountId || null,
         });
       }
       setTxDescription("");
@@ -955,6 +960,23 @@ function Dashboard() {
                   <option value="pending">Pendente</option>
                 </select>
               </div>
+              {(snapshot?.accounts.length ?? 0) > 0 && (
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#143529]">Conta (opcional)</label>
+                  <select
+                    value={txAccountId}
+                    onChange={(e) => setTxAccountId(e.target.value)}
+                    className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                  >
+                    <option value="">Sem conta vinculada</option>
+                    {snapshot?.accounts.map((acc) => (
+                      <option key={acc.id} value={acc.id}>
+                        {acc.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <button
                 type="submit"
                 disabled={txSaving}

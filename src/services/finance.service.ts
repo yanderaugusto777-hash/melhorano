@@ -149,6 +149,7 @@ export async function updateTransaction(
     competence_date: string;
     due_date?: string | null;
     status: "pending" | "paid";
+    account_id?: string | null;
   }
 ) {
   const { data, error } = await supabase
