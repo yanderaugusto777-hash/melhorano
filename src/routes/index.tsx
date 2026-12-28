@@ -298,6 +298,10 @@ function Dashboard() {
             <BarChart3 size={19} />
             Evolução financeira
           </Link>
+          <Link to="/contas" className="nav-item" onClick={() => setMenu(false)}>
+            <Wallet size={19} />
+            Contas e carteiras
+          </Link>
           {navItems.slice(2).map(({ label, icon: Icon, href }) => (
             <a key={label} href={href} className="nav-item" onClick={() => setMenu(false)}>
               <Icon size={19} />
