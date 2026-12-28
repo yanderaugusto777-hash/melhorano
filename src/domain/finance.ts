@@ -113,15 +113,17 @@ export interface WorkspaceBalanceTransaction {
   kind: "income" | "expense";
   amount_cents: number;
   status: "pending" | "paid" | "overdue" | "canceled";
+  account_id?: string | null;
   credit_card_id?: string | null;
 }
 
 /**
  * Calcula o saldo global do espaço financeiro:
  * - Soma initial_balance_cents apenas de contas ativas
- * - Soma receitas pagas e subtrai despesas pagas que não sejam compras no cartão de crédito
- * - Ignora lançamentos pendentes, vencidos ou cancelados
- * - Transferências entre contas se anulam no saldo global (+entrada -saída = 0)
+ * - Despesa/receita direta (account_id != null, credit_card_id == null): altera saldo
+ * - Compra no cartão (account_id == null, credit_card_id != null): NÃO altera saldo
+ * - Pagamento de fatura (account_id != null, credit_card_id != null): altera saldo
+ * - Lançamentos antigos sem conta e sem cartão: alteram saldo
  */
 export function calculateWorkspaceBalance(
   accounts: WorkspaceBalanceAccount[],
@@ -132,10 +134,47 @@ export function calculateWorkspaceBalance(
     .reduce((acc, a) => acc + a.initial_balance_cents, 0);
 
   const paidNet = transactions
-    .filter((t) => t.status === "paid" && !t.credit_card_id)
+    .filter((t) => t.status === "paid" && (Boolean(t.account_id) || !t.credit_card_id))
     .reduce((acc, t) => acc + (t.kind === "income" ? t.amount_cents : -t.amount_cents), 0);
 
   return initialSum + paidNet;
+}
+
+/**
+ * Calcula a data de vencimento da 1ª parcela de uma compra no cartão.
+ * Regra uniforme: compras com dia < closingDay entram no ciclo atual; dia >= closingDay entram no próximo ciclo.
+ * Meses curtos (ex: dia 31 em fevereiro) são ajustados para o último dia válido do mês.
+ */
+export function computeFirstCardDueDate(purchaseDateISO: string, closingDay: number, dueDay: number): string {
+  const [yStr, mStr, dStr] = purchaseDateISO.split("-");
+  const year = Number(yStr);
+  const month0 = Number(mStr) - 1;
+  const day = Number(dStr);
+
+  let targetMonth0 = day >= closingDay ? month0 + 1 : month0;
+  if (dueDay < closingDay) {
+    targetMonth0 += 1;
+  }
+
+  const targetDate = new Date(year, targetMonth0, 1);
+  const lastDay = new Date(targetDate.getFullYear(), targetDate.getMonth() + 1, 0).getDate();
+  const clampedDay = Math.min(dueDay, lastDay);
+
+  const yy = targetDate.getFullYear();
+  const mm = String(targetDate.getMonth() + 1).padStart(2, "0");
+  const dd = String(clampedDay).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+
+export function addMonthsClamped(baseDateISO: string, monthsToAdd: number, preferredDay: number): string {
+  const [yStr, mStr] = baseDateISO.split("-");
+  const target = new Date(Number(yStr), Number(mStr) - 1 + monthsToAdd, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  const clampedDay = Math.min(preferredDay, lastDay);
+  const yy = target.getFullYear();
+  const mm = String(target.getMonth() + 1).padStart(2, "0");
+  const dd = String(clampedDay).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
 }
 
 export function filterTransactions<T extends { kind: "income" | "expense"; description: string }>(

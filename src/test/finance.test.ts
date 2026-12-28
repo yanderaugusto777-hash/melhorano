@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  addMonthsClamped,
   calculateAccountBalance,
   calculateMonthlySummary,
   calculateProgressPercent,
   calculateWorkspaceBalance,
+  computeFirstCardDueDate,
   filterTransactions,
   formatBRL,
   parseBRLToCents,
@@ -83,5 +85,27 @@ describe("Motor financeiro (centavos)", () => {
     expect(parseBRLToCents("1.234,56")).toBe(123456);
     expect(formatBRL(123456)).toContain("1.234,56");
     expect(calculateProgressPercent(15000, 20000)).toBe(75);
+  });
+
+  it("desconta pagamento de fatura do saldo quando account_id e credit_card_id estão preenchidos", () => {
+    const balance = calculateWorkspaceBalance(
+      [{ initial_balance_cents: 200000, is_active: true }],
+      [
+        // Compra no cartão (account_id null, credit_card_id preenchido) -> NÃO altera saldo
+        { kind: "expense", amount_cents: 50000, status: "paid", account_id: null, credit_card_id: "card-1" },
+        // Pagamento da fatura (account_id preenchido, credit_card_id preenchido) -> DIMINUI saldo
+        { kind: "expense", amount_cents: 50000, status: "paid", account_id: "acc-1", credit_card_id: "card-1" },
+      ]
+    );
+    expect(balance).toBe(150000);
+  });
+
+  it("calcula fechamento e vencimento do cartão respeitando dia de fechamento e fevereiro", () => {
+    // Fecha dia 10, vence dia 17: compra dia 9 entra no mês atual (17/01)
+    expect(computeFirstCardDueDate("2027-01-09", 10, 17)).toBe("2027-01-17");
+    // Compra dia 10 ou 11 entra no próximo ciclo (17/02)
+    expect(computeFirstCardDueDate("2027-01-10", 10, 17)).toBe("2027-02-17");
+    // Dia 31 em fevereiro ajusta para 28/02
+    expect(addMonthsClamped("2027-01-31", 1, 31)).toBe("2027-02-28");
   });
 });

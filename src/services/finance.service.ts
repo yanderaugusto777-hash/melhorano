@@ -72,10 +72,9 @@ export async function fetchDashboardSnapshot(
       .order("competence_date", { ascending: false }),
     supabase
       .from("transactions")
-      .select("kind, amount_cents, credit_card_id")
+      .select("kind, amount_cents, account_id, credit_card_id")
       .eq("workspace_id", workspaceId)
-      .eq("status", "paid")
-      .is("credit_card_id", null),
+      .eq("status", "paid"),
     supabase
       .from("transactions")
       .select("*")
@@ -95,16 +94,20 @@ export async function fetchDashboardSnapshot(
 
   const accounts = (accountsRes.data ?? []) as AccountRecord[];
   const transactions = (txRes.data ?? []) as TransactionRecord[];
-  const allPaid = (allPaidRes.data ?? []) as Array<{ kind: "income" | "expense"; amount_cents: number }>;
+  const allPaid = (allPaidRes.data ?? []) as Array<{
+    kind: "income" | "expense";
+    amount_cents: number;
+    account_id: string | null;
+    credit_card_id: string | null;
+  }>;
   const upcomingPayments = (upcomingRes.data ?? []) as TransactionRecord[];
   const goals = (goalsRes.data ?? []) as GoalRecord[];
 
   const summary = calculateMonthlySummary(transactions);
   const initialSum = accounts.reduce((acc, a) => acc + a.initial_balance_cents, 0);
-  const paidNet = allPaid.reduce(
-    (acc, t) => acc + (t.kind === "income" ? t.amount_cents : -t.amount_cents),
-    0
-  );
+  const paidNet = allPaid
+    .filter((t) => Boolean(t.account_id) || !t.credit_card_id)
+    .reduce((acc, t) => acc + (t.kind === "income" ? t.amount_cents : -t.amount_cents), 0);
 
   return {
     accounts,
