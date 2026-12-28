@@ -598,15 +598,20 @@ function Dashboard() {
                 >
                   {ready && chartData.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={chartData} margin={{ top: 18, right: 12, left: -12, bottom: 0 }}>
+                      <BarChart
+                        data={chartData}
+                        barGap={6}
+                        barCategoryGap="32%"
+                        margin={{ top: 18, right: 12, left: -12, bottom: 0 }}
+                      >
                         <CartesianGrid stroke="var(--border)" strokeDasharray="4 5" vertical={false} />
                         <XAxis
                           dataKey="day"
                           axisLine={false}
                           tickLine={false}
-                          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-                          tickMargin={12}
-                          tickFormatter={(day: string) => `${day} ${monthName.slice(0, 3).toLowerCase()}`}
+                          tick={{ fill: "#143529", fontSize: 12, fontWeight: 600 }}
+                          tickMargin={10}
+                          tickFormatter={(day: string) => `${day} ${monthName.slice(0, 3).toUpperCase()}`}
                         />
                         <YAxis
                           axisLine={false}
@@ -616,9 +621,37 @@ function Dashboard() {
                           tickFormatter={(value: number) => (visible ? `R$ ${value}` : "•••")}
                         />
                         <Tooltip
-                          formatter={(value: number, name: string) => [visible ? formatBRL(Math.round(value * 100)) : "•••••", name]}
-                          labelFormatter={(day) => `${day} de ${monthName.toLowerCase()}`}
-                          contentStyle={{ borderRadius: 12, border: "1px solid var(--border)", fontSize: 12 }}
+                          cursor={{ fill: "rgba(20, 53, 41, 0.04)" }}
+                          content={({ active, payload, label }) => {
+                            if (!active || !payload?.length) return null;
+                            const incomeVal = Number(payload.find((p) => p.dataKey === "income")?.value ?? 0);
+                            const expenseVal = Number(payload.find((p) => p.dataKey === "expense")?.value ?? 0);
+                            const incomeCents = Math.round(incomeVal * 100);
+                            const expenseCents = Math.round(expenseVal * 100);
+                            const dayNet = incomeCents - expenseCents;
+                            return (
+                              <div className="rounded-xl border border-[#d6e0dc] bg-white px-3.5 py-2.5 text-xs shadow-md">
+                                <p className="font-bold text-[#143529]">
+                                  {label} de {monthName.toLowerCase()} de {currentYear}
+                                </p>
+                                <div className="mt-1.5 space-y-1">
+                                  <p className="text-emerald-700">
+                                    Entradas: <strong>{visible ? formatBRL(incomeCents) : "•••••"}</strong>
+                                  </p>
+                                  <p className="text-[#d96b43]">
+                                    Saídas: <strong>{visible ? formatBRL(expenseCents) : "•••••"}</strong>
+                                  </p>
+                                  <p
+                                    className={`border-t border-[#eef2f0] pt-1 font-semibold ${
+                                      dayNet < 0 ? "text-red-600" : dayNet > 0 ? "text-emerald-700" : "text-[#5f726a]"
+                                    }`}
+                                  >
+                                    Resultado do dia: {visible ? formatBRL(dayNet) : "•••••"}
+                                  </p>
+                                </div>
+                              </div>
+                            );
+                          }}
                         />
                         <Bar isAnimationActive={false} dataKey="income" name="Receitas" fill="var(--chart-income)" radius={[6, 6, 0, 0]} maxBarSize={28} />
                         <Bar isAnimationActive={false} dataKey="expense" name="Despesas" fill="var(--chart-expense)" radius={[6, 6, 0, 0]} maxBarSize={28} />
