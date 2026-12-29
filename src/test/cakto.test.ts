@@ -3,6 +3,7 @@ import {
   computeCaktoHmacHex,
   extractEligibleCaktoOrders,
   isTimestampWithinTolerance,
+  shouldSendActivationInvite,
   verifyCaktoSignature,
 } from "@/domain/cakto";
 
@@ -93,5 +94,12 @@ describe("Integração Cakto Webhook (helpers e segurança)", () => {
 
     expect(extractEligibleCaktoOrders(refundPayload, PRODUCT_ID)).toHaveLength(1);
     expect(extractEligibleCaktoOrders(chargebackPayload, PRODUCT_ID)).toHaveLength(1);
+  });
+
+  it("envia convite apenas quando pending_signup_or_verification e e-mail válido, ignorando duplicados e já ativados", () => {
+    expect(shouldSendActivationInvite("pending_signup_or_verification", "novo@cliente.com")).toBe(true);
+    expect(shouldSendActivationInvite("activated", "existente@cliente.com")).toBe(false);
+    expect(shouldSendActivationInvite("duplicate_ignored", "novo@cliente.com")).toBe(false);
+    expect(shouldSendActivationInvite("pending_signup_or_verification", "")).toBe(false);
   });
 });

@@ -125,7 +125,21 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ error: "Processing failed" }), { status: 500 });
     }
 
-    results.push({ orderId: order.id, result: String(data) });
+    const resultStr = String(data);
+    const customerEmail = order.customer?.email?.trim().toLowerCase();
+
+    // Envia convite apenas na primeira aprovação pendente; falhas de e-mail não desfazem a licença
+    if (resultStr === "pending_signup_or_verification" && customerEmail) {
+      try {
+        await supabase.auth.admin.inviteUserByEmail(customerEmail, {
+          redirectTo: "https://melhorano.pages.dev/login",
+        });
+      } catch {
+        // Licença pendente já está salva e recuperável; não falhar o webhook por erro de e-mail
+      }
+    }
+
+    results.push({ orderId: order.id, result: resultStr });
   }
 
   return new Response(JSON.stringify({ ok: true, processed: results }), {

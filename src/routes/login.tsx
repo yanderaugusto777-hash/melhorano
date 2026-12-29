@@ -1,11 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Leaf, Loader2 } from "lucide-react";
+import { supabase } from "@/lib/supabase/client";
 import {
   resetPasswordForEmail,
   signInWithEmail,
   signInWithGoogle,
   signUpWithEmail,
+  updateUserPassword,
+  validatePasswordSetup,
 } from "@/services/auth.service";
 
 export const Route = createFileRoute("/login")({
@@ -15,7 +18,7 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
-type AuthMode = "login" | "signup" | "reset";
+type AuthMode = "login" | "signup" | "reset" | "set_password";
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -23,9 +26,43 @@ function LoginPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const hash = window.location.hash;
+    const search = window.location.search;
+    const isInviteOrRecovery =
+      hash.includes("type=invite") ||
+      hash.includes("type=recovery") ||
+      search.includes("type=invite") ||
+      search.includes("type=recovery");
+
+    if (hash.includes("error=")) {
+      setError("O link de acesso expirou ou é inválido. Solicite um novo link.");
+    }
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY" || (isInviteOrRecovery && session)) {
+        setMode("set_password");
+        setError(null);
+      }
+    });
+
+    if (isInviteOrRecovery) {
+      void supabase.auth.getSession().then(({ data }) => {
+        if (data.session) {
+          setMode("set_password");
+        }
+      });
+    }
+
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, []);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -34,7 +71,22 @@ function LoginPage() {
     setLoading(true);
 
     try {
-      if (mode === "login") {
+      if (mode === "set_password") {
+        const validationError = validatePasswordSetup(password, confirmPassword);
+        if (validationError) {
+          setError(validationError);
+          setLoading(false);
+          return;
+        }
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (!sessionData.session) {
+          setError("Sessão inválida ou expirada. Solicite um novo link.");
+          setLoading(false);
+          return;
+        }
+        await updateUserPassword(password);
+        await navigate({ to: "/" });
+      } else if (mode === "login") {
         await signInWithEmail(email, password);
         await navigate({ to: "/" });
       } else if (mode === "signup") {
@@ -77,11 +129,13 @@ function LoginPage() {
           {mode === "login" && "Acesse seu espaço financeiro"}
           {mode === "signup" && "Crie sua conta"}
           {mode === "reset" && "Recuperar senha"}
+          {mode === "set_password" && "Defina sua senha"}
         </h1>
         <p className="mt-1.5 text-sm text-[#5f726a]">
           {mode === "login" && "Seu dinheiro com mais clareza e tranquilidade."}
           {mode === "signup" && "Comece a organizar suas finanças em poucos segundos."}
           {mode === "reset" && "Informe seu e-mail para receber o link de redefinição."}
+          {mode === "set_password" && "Crie uma senha segura para acessar sua conta."}
         </p>
 
         {error && (
@@ -95,7 +149,7 @@ function LoginPage() {
           </div>
         )}
 
-        {mode !== "reset" && (
+        {mode !== "reset" && mode !== "set_password" && (
           <div className="mt-6">
             <button
               type="button"
@@ -128,21 +182,25 @@ function LoginPage() {
             </div>
           )}
 
-          <div>
-            <label className="mb-1.5 block text-sm font-medium text-[#143529]">E-mail</label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="voce@exemplo.com"
-              className="w-full rounded-xl border border-[#d6e0dc] px-3.5 py-2.5 text-sm outline-none focus:border-[#143529]"
-            />
-          </div>
+          {mode !== "set_password" && (
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-[#143529]">E-mail</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="voce@exemplo.com"
+                className="w-full rounded-xl border border-[#d6e0dc] px-3.5 py-2.5 text-sm outline-none focus:border-[#143529]"
+              />
+            </div>
+          )}
 
           {mode !== "reset" && (
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-[#143529]">Senha</label>
+              <label className="mb-1.5 block text-sm font-medium text-[#143529]">
+                {mode === "set_password" ? "Nova senha" : "Senha"}
+              </label>
               <input
                 type="password"
                 required
@@ -150,6 +208,21 @@ function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Mínimo 6 caracteres"
+                className="w-full rounded-xl border border-[#d6e0dc] px-3.5 py-2.5 text-sm outline-none focus:border-[#143529]"
+              />
+            </div>
+          )}
+
+          {mode === "set_password" && (
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-[#143529]">Confirmar nova senha</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Repita a nova senha"
                 className="w-full rounded-xl border border-[#d6e0dc] px-3.5 py-2.5 text-sm outline-none focus:border-[#143529]"
               />
             </div>
@@ -164,6 +237,7 @@ function LoginPage() {
             {mode === "login" && "Entrar"}
             {mode === "signup" && "Criar conta"}
             {mode === "reset" && "Enviar link"}
+            {mode === "set_password" && "Definir minha senha"}
           </button>
         </form>
 

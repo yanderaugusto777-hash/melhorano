@@ -80,6 +80,10 @@ export async function verifyCaktoSignature(params: {
   return timingSafeEqualHex(expected, receivedHex);
 }
 
+export function shouldSendActivationInvite(rpcResult: string, customerEmail?: string | null): boolean {
+  return rpcResult === "pending_signup_or_verification" && Boolean(customerEmail && customerEmail.trim().length > 0);
+}
+
 export function extractEligibleCaktoOrders(
   payload: CaktoWebhookPayload,
   targetProductId: string

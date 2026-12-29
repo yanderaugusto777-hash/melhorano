@@ -36,6 +36,22 @@ export async function resetPasswordForEmail(email: string) {
   if (error) throw error;
 }
 
+export function validatePasswordSetup(password: string, confirmPassword: string): string | null {
+  if (password.length < 6) {
+    return "A senha deve ter pelo menos 6 caracteres.";
+  }
+  if (password !== confirmPassword) {
+    return "As senhas não coincidem.";
+  }
+  return null;
+}
+
+export async function updateUserPassword(password: string) {
+  const { data, error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+  return data;
+}
+
 export async function signOut() {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
