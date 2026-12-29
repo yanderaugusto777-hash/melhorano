@@ -84,6 +84,53 @@ export function shouldSendActivationInvite(rpcResult: string, customerEmail?: st
   return rpcResult === "pending_signup_or_verification" && Boolean(customerEmail && customerEmail.trim().length > 0);
 }
 
+export interface ProcessCaktoDeps {
+  callRpc: (params: {
+    p_event_type: string;
+    p_order_id: string;
+    p_customer_email: string;
+    p_amount_cents: number;
+    p_payload: CaktoOrderItem;
+  }) => Promise<string>;
+  inviteUser: (email: string) => Promise<void>;
+}
+
+export async function processCaktoWebhookOrders(
+  payload: CaktoWebhookPayload,
+  targetProductId: string,
+  deps: ProcessCaktoDeps
+): Promise<Array<{ orderId: string; result: string; inviteAttempted: boolean }>> {
+  const eligible = extractEligibleCaktoOrders(payload, targetProductId);
+  const results: Array<{ orderId: string; result: string; inviteAttempted: boolean }> = [];
+
+  for (const order of eligible) {
+    const amountCents = typeof order.amount === "number" ? Math.round(order.amount * 100) : 4990;
+    const customerEmail = order.customer?.email?.trim().toLowerCase() ?? "";
+
+    const result = await deps.callRpc({
+      p_event_type: payload.event,
+      p_order_id: order.id,
+      p_customer_email: customerEmail,
+      p_amount_cents: amountCents,
+      p_payload: order,
+    });
+
+    let inviteAttempted = false;
+    if (shouldSendActivationInvite(result, customerEmail)) {
+      inviteAttempted = true;
+      try {
+        await deps.inviteUser(customerEmail);
+      } catch {
+        // Falha no envio de e-mail não desfaz a licença pendente
+      }
+    }
+
+    results.push({ orderId: order.id, result, inviteAttempted });
+  }
+
+  return results;
+}
+
 export function extractEligibleCaktoOrders(
   payload: CaktoWebhookPayload,
   targetProductId: string

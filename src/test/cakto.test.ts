@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   computeCaktoHmacHex,
   extractEligibleCaktoOrders,
   isTimestampWithinTolerance,
+  processCaktoWebhookOrders,
   shouldSendActivationInvite,
   verifyCaktoSignature,
 } from "@/domain/cakto";
@@ -101,5 +102,78 @@ describe("Integração Cakto Webhook (helpers e segurança)", () => {
     expect(shouldSendActivationInvite("activated", "existente@cliente.com")).toBe(false);
     expect(shouldSendActivationInvite("duplicate_ignored", "novo@cliente.com")).toBe(false);
     expect(shouldSendActivationInvite("pending_signup_or_verification", "")).toBe(false);
+  });
+
+  it("processa compra aprovada de R$ 49,90 (4990 centavos), ignora order bump e envia convite para novo usuário", async () => {
+    const callRpc = vi.fn().mockResolvedValue("pending_signup_or_verification");
+    const inviteUser = vi.fn().mockResolvedValue(undefined);
+
+    const results = await processCaktoWebhookOrders(
+      {
+        event: "purchase_approved",
+        data: [
+          { id: "ord-melhorano", status: "paid", amount: 49.9, product: { id: PRODUCT_ID }, customer: { email: "Novo@Cliente.com" } },
+          { id: "ord-bump", status: "paid", amount: 19.9, product: { id: "order_bump_1" }, customer: { email: "Novo@Cliente.com" } },
+        ],
+      },
+      PRODUCT_ID,
+      { callRpc, inviteUser }
+    );
+
+    expect(callRpc).toHaveBeenCalledTimes(1);
+    expect(callRpc).toHaveBeenCalledWith(
+      expect.objectContaining({
+        p_event_type: "purchase_approved",
+        p_order_id: "ord-melhorano",
+        p_customer_email: "novo@cliente.com",
+        p_amount_cents: 4990,
+      })
+    );
+    expect(inviteUser).toHaveBeenCalledWith("novo@cliente.com");
+    expect(results).toEqual([{ orderId: "ord-melhorano", result: "pending_signup_or_verification", inviteAttempted: true }]);
+  });
+
+  it("preserva licença pendente mesmo se o envio do convite falhar", async () => {
+    const callRpc = vi.fn().mockResolvedValue("pending_signup_or_verification");
+    const inviteUser = vi.fn().mockRejectedValue(new Error("SMTP timeout"));
+
+    const results = await processCaktoWebhookOrders(
+      {
+        event: "purchase_approved",
+        data: { id: "ord-smtp-fail", status: "paid", amount: 49.9, product: { id: PRODUCT_ID }, customer: { email: "a@b.com" } },
+      },
+      PRODUCT_ID,
+      { callRpc, inviteUser }
+    );
+
+    expect(results).toEqual([{ orderId: "ord-smtp-fail", result: "pending_signup_or_verification", inviteAttempted: true }]);
+  });
+
+  it("não reenvia convite em evento duplicado nem para usuário já ativado, e processa refund/chargeback", async () => {
+    const callRpc = vi
+      .fn()
+      .mockResolvedValueOnce("duplicate_ignored")
+      .mockResolvedValueOnce("activated")
+      .mockResolvedValueOnce("revoked");
+    const inviteUser = vi.fn();
+
+    await processCaktoWebhookOrders(
+      { event: "purchase_approved", data: { id: "ord-dup", status: "paid", amount: 49.9, product: { id: PRODUCT_ID }, customer: { email: "a@b.com" } } },
+      PRODUCT_ID,
+      { callRpc, inviteUser }
+    );
+    await processCaktoWebhookOrders(
+      { event: "purchase_approved", data: { id: "ord-exist", status: "paid", amount: 49.9, product: { id: PRODUCT_ID }, customer: { email: "b@c.com" } } },
+      PRODUCT_ID,
+      { callRpc, inviteUser }
+    );
+    const refundRes = await processCaktoWebhookOrders(
+      { event: "refund", data: { id: "ord-dup", status: "refunded", product: { id: PRODUCT_ID } } },
+      PRODUCT_ID,
+      { callRpc, inviteUser }
+    );
+
+    expect(inviteUser).not.toHaveBeenCalled();
+    expect(refundRes[0]?.result).toBe("revoked");
   });
 });

@@ -12,6 +12,9 @@ import {
 } from "@/services/auth.service";
 
 export const Route = createFileRoute("/login")({
+  validateSearch: (search: Record<string, unknown>): { compra?: string } => ({
+    ...(typeof search["compra"] === "string" ? { compra: search["compra"] } : {}),
+  }),
   head: () => ({
     meta: [{ title: "Entrar — Melhorano" }],
   }),
@@ -22,6 +25,8 @@ type AuthMode = "login" | "signup" | "reset" | "set_password";
 
 function LoginPage() {
   const navigate = useNavigate();
+  const searchParams = Route.useSearch();
+  const purchaseApproved = searchParams.compra === "aprovada";
   const [mode, setMode] = useState<AuthMode>("login");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -138,6 +143,11 @@ function LoginPage() {
           {mode === "set_password" && "Crie uma senha segura para acessar sua conta."}
         </p>
 
+        {purchaseApproved && mode === "login" && (
+          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+            <strong>Sua compra foi aprovada!</strong> Clique em <strong>Continuar com Google</strong> usando o mesmo e-mail do checkout para ativar seus 12 meses.
+          </div>
+        )}
         {error && (
           <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}
