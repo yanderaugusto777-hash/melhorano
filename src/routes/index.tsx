@@ -374,8 +374,6 @@ function Dashboard() {
     { label: "Visão geral", icon: LayoutDashboard, href: "#overview" },
     { label: "Evolução financeira", icon: BarChart3, href: "#evolution" },
     { label: "Pagamentos", icon: CalendarDays, href: "#payments" },
-    { label: "Compromissos", icon: CreditCard, href: "#installments" },
-    { label: "Orçamento e metas", icon: Target, href: "#goals" },
   ];
 
   return (
@@ -430,9 +428,6 @@ function Dashboard() {
                   ? "Confirmando horário do servidor..."
                   : "Modo somente leitura. Ative sua licença anual para editar."}
             </p>
-            <a href="#goals">
-              Acompanhar minhas metas <ArrowUpRight size={15} />
-            </a>
           </div>
           <button type="button" onClick={handleSignOut} className="help-link w-full text-left">
             <LogOut size={18} /> Sair da conta
@@ -851,43 +846,6 @@ function Dashboard() {
                     </span>
                     <strong>{display(upcomingTotalCents)}</strong>
                   </div>
-                </section>
-
-                <section id="goals" className="card goal-card">
-                  <div className="section-heading">
-                    <div>
-                      <h2>Uma meta, mais perto</h2>
-                      <p>Passo a passo, você chega lá.</p>
-                    </div>
-                    <Flag size={19} className="muted-icon" />
-                  </div>
-                  {primaryGoal ? (
-                    <>
-                      <div className="goal-body">
-                        <span className="goal-icon">
-                          <Target size={25} />
-                        </span>
-                        <div>
-                          <strong>{primaryGoal.name}</strong>
-                          <p>
-                            {display(primaryGoal.current_cents)} <span>de {display(primaryGoal.target_cents)}</span>
-                          </p>
-                        </div>
-                        <span className="goal-percentage">
-                          {calculateProgressPercent(primaryGoal.current_cents, primaryGoal.target_cents)}%
-                        </span>
-                      </div>
-                      <div className="goal-progress">
-                        <span
-                          style={{
-                            width: `${calculateProgressPercent(primaryGoal.current_cents, primaryGoal.target_cents)}%`,
-                          }}
-                        />
-                      </div>
-                    </>
-                  ) : (
-                    <p className="py-4 text-sm text-[#5f726a]">Nenhuma meta cadastrada ainda.</p>
-                  )}
                 </section>
               </div>
 
