@@ -21,13 +21,13 @@ export const Route = createFileRoute("/login")({
   component: LoginPage,
 });
 
-type AuthMode = "login" | "signup" | "reset" | "set_password";
+type AuthMode = "login" | "signup" | "reset" | "set_password" | "onboarding_email" | "onboarding_password";
 
 function LoginPage() {
   const navigate = useNavigate();
   const searchParams = Route.useSearch();
   const purchaseApproved = searchParams.compra === "aprovada";
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [mode, setMode] = useState<AuthMode>(purchaseApproved ? "onboarding_email" : "login");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -76,7 +76,30 @@ function LoginPage() {
     setLoading(true);
 
     try {
-      if (mode === "set_password") {
+      if (mode === "onboarding_email") {
+        if (!email.trim() || !email.includes("@")) {
+          setError("Informe um e-mail válido utilizado na compra.");
+          setLoading(false);
+          return;
+        }
+        setMode("onboarding_password");
+        setLoading(false);
+        return;
+      } else if (mode === "onboarding_password") {
+        const validationError = validatePasswordSetup(password, confirmPassword);
+        if (validationError) {
+          setError(validationError);
+          setLoading(false);
+          return;
+        }
+        const res = await signUpWithEmail(email, password, email.split("@")[0] || "Cliente");
+        if (res.session) {
+          await navigate({ to: "/" });
+        } else {
+          setMessage("Conta criada! Agora faça login com seu e-mail e senha.");
+          setMode("login");
+        }
+      } else if (mode === "set_password") {
         const validationError = validatePasswordSetup(password, confirmPassword);
         if (validationError) {
           setError(validationError);
@@ -135,17 +158,20 @@ function LoginPage() {
           {mode === "signup" && "Crie sua conta"}
           {mode === "reset" && "Recuperar senha"}
           {mode === "set_password" && "Defina sua senha"}
+          {(mode === "onboarding_email" || mode === "onboarding_password") && "Bem-vindo ao Melhorano"}
         </h1>
         <p className="mt-1.5 text-sm text-[#5f726a]">
           {mode === "login" && "Seu dinheiro com mais clareza e tranquilidade."}
           {mode === "signup" && "Comece a organizar suas finanças em poucos segundos."}
           {mode === "reset" && "Informe seu e-mail para receber o link de redefinição."}
           {mode === "set_password" && "Crie uma senha segura para acessar sua conta."}
+          {mode === "onboarding_email" && "Sua compra foi aprovada! Escolha como deseja acessar sua conta."}
+          {mode === "onboarding_password" && `Crie uma senha para acessar com ${email}.`}
         </p>
 
-        {purchaseApproved && mode === "login" && (
-          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
-            <strong>Sua compra foi aprovada!</strong> Clique em <strong>Continuar com Google</strong> usando o mesmo e-mail do checkout para ativar seus 12 meses.
+        {(purchaseApproved || mode === "onboarding_email" || mode === "onboarding_password") && (
+          <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs leading-relaxed text-emerald-900">
+            <strong>Compra aprovada!</strong> Utilize o <strong>mesmo e-mail informado no checkout</strong> para liberar seus 12 meses de acesso.
           </div>
         )}
         {error && (
@@ -159,7 +185,7 @@ function LoginPage() {
           </div>
         )}
 
-        {mode !== "reset" && mode !== "set_password" && (
+        {mode !== "reset" && mode !== "set_password" && mode !== "onboarding_password" && (
           <div className="mt-6">
             <button
               type="button"
@@ -192,9 +218,11 @@ function LoginPage() {
             </div>
           )}
 
-          {mode !== "set_password" && (
+          {mode !== "set_password" && mode !== "onboarding_password" && (
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-[#143529]">E-mail</label>
+              <label className="mb-1.5 block text-sm font-medium text-[#143529]">
+                {mode === "onboarding_email" ? "Continuar com e-mail da compra" : "E-mail"}
+              </label>
               <input
                 type="email"
                 required
@@ -206,10 +234,10 @@ function LoginPage() {
             </div>
           )}
 
-          {mode !== "reset" && (
+          {mode !== "reset" && mode !== "onboarding_email" && (
             <div>
               <label className="mb-1.5 block text-sm font-medium text-[#143529]">
-                {mode === "set_password" ? "Nova senha" : "Senha"}
+                {mode === "set_password" || mode === "onboarding_password" ? "Crie sua senha" : "Senha"}
               </label>
               <input
                 type="password"
@@ -223,16 +251,16 @@ function LoginPage() {
             </div>
           )}
 
-          {mode === "set_password" && (
+          {(mode === "set_password" || mode === "onboarding_password") && (
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-[#143529]">Confirmar nova senha</label>
+              <label className="mb-1.5 block text-sm font-medium text-[#143529]">Confirmar senha</label>
               <input
                 type="password"
                 required
                 minLength={6}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Repita a nova senha"
+                placeholder="Repita a senha"
                 className="w-full rounded-xl border border-[#d6e0dc] px-3.5 py-2.5 text-sm outline-none focus:border-[#143529]"
               />
             </div>
@@ -248,6 +276,8 @@ function LoginPage() {
             {mode === "signup" && "Criar conta"}
             {mode === "reset" && "Enviar link"}
             {mode === "set_password" && "Definir minha senha"}
+            {mode === "onboarding_email" && "Continuar"}
+            {mode === "onboarding_password" && "Finalizar cadastro"}
           </button>
         </form>
 
@@ -261,9 +291,25 @@ function LoginPage() {
                 Esqueci minha senha
               </button>
             </>
+          ) : mode === "onboarding_password" ? (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setMode("onboarding_email");
+                }}
+                className="font-medium text-[#143529] hover:underline"
+              >
+                Alterar e-mail
+              </button>
+              <button type="button" onClick={() => setMode("login")} className="hover:underline">
+                Já tenho conta (entrar)
+              </button>
+            </>
           ) : (
             <button type="button" onClick={() => setMode("login")} className="font-medium text-[#143529] hover:underline">
-              Voltar para o login
+              {mode === "onboarding_email" ? "Já tenho conta (entrar)" : "Voltar para o login"}
             </button>
           )}
         </div>

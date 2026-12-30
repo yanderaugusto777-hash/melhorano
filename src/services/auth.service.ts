@@ -19,13 +19,22 @@ export async function signInWithGoogle() {
 
 export async function signUpWithEmail(email: string, password: string, fullName: string) {
   const { data, error } = await supabase.auth.signUp({
-    email,
+    email: email.trim().toLowerCase(),
     password,
     options: {
       data: { full_name: fullName },
     },
   });
-  if (error) throw error;
+  if (error) {
+    if (error.message.toLowerCase().includes("already registered")) {
+      throw new Error("Este e-mail já possui uma conta. Entre com Google ou com sua senha.");
+    }
+    throw error;
+  }
+  // Quando o e-mail já existe (ex: conta Google), o Supabase pode retornar identities vazio sem erro
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    throw new Error("Este e-mail já possui uma conta. Entre com Google ou faça login com sua senha.");
+  }
   return data;
 }
 
