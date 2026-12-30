@@ -162,4 +162,6 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.pay_commitment_occurrence(UUID, DATE, UUID, UUID) FROM PUBLIC;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.commitments TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.commitment_occurrences TO authenticated;
 GRANT EXECUTE ON FUNCTION public.pay_commitment_occurrence(UUID, DATE, UUID, UUID) TO authenticated;
