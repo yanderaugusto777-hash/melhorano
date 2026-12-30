@@ -271,8 +271,62 @@ function Dashboard() {
 
   if (authLoading || (!userContext && !authError)) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#f6f8f7] text-sm text-[#5f726a]">
-        Carregando seu espaço financeiro...
+      <div className="app-shell">
+        <aside className="sidebar" aria-hidden="true">
+          <div className="brand">
+            <span className="brand-badge">
+              <Leaf size={22} strokeWidth={2.2} />
+            </span>
+            melhorano<span className="brand-dot">.</span>
+          </div>
+          <div className="workspace-label">SEU ESPAÇO FINANCEIRO</div>
+          <div className="mt-4 space-y-2">
+            <div className="h-9 rounded-xl bg-[#eef2f0] animate-pulse" />
+            <div className="h-9 rounded-xl bg-[#eef2f0] animate-pulse" />
+            <div className="h-9 rounded-xl bg-[#eef2f0] animate-pulse" />
+            <div className="h-9 rounded-xl bg-[#eef2f0] animate-pulse" />
+          </div>
+        </aside>
+        <div className="main-shell">
+          <header className="topbar">
+            <div className="topbar-left">
+              <div className="h-4 w-28 rounded bg-[#eef2f0] animate-pulse" />
+            </div>
+            <div className="topbar-right">
+              <div className="h-8 w-8 rounded-full bg-[#eef2f0] animate-pulse" />
+            </div>
+          </header>
+          <main aria-label="Carregando seu panorama financeiro">
+            <section className="page-heading">
+              <div>
+                <div className="eyebrow">CLAREZA PARA SEGUIR EM FRENTE</div>
+                <h1>
+                  Seu panorama financeiro<span>.</span>
+                </h1>
+                <p>Preparando seu espaço financeiro...</p>
+              </div>
+            </section>
+            <section className="summary-grid">
+              <div className="balance-card">
+                <div className="h-4 w-28 rounded bg-white/20 animate-pulse" />
+                <div className="mt-4 h-9 w-44 rounded bg-white/25 animate-pulse" />
+                <div className="mt-4 h-4 w-36 rounded bg-white/15 animate-pulse" />
+              </div>
+              <div className="metric-card">
+                <div className="h-4 w-24 rounded bg-[#eef2f0] animate-pulse" />
+                <div className="mt-4 h-7 w-28 rounded bg-[#eef2f0] animate-pulse" />
+              </div>
+              <div className="metric-card">
+                <div className="h-4 w-24 rounded bg-[#eef2f0] animate-pulse" />
+                <div className="mt-4 h-7 w-28 rounded bg-[#eef2f0] animate-pulse" />
+              </div>
+              <div className="metric-card savings">
+                <div className="h-4 w-24 rounded bg-[#eef2f0] animate-pulse" />
+                <div className="mt-4 h-7 w-28 rounded bg-[#eef2f0] animate-pulse" />
+              </div>
+            </section>
+          </main>
+        </div>
       </div>
     );
   }

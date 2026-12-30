@@ -12,6 +12,7 @@ export function LicenseBlockedModal() {
   const { data: userContext, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["user-context"],
     queryFn: fetchUserContext,
+    staleTime: 0,
     retry: false,
     refetchIntervalInBackground: true,
     refetchInterval: (query) => {
