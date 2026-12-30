@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CartoesRouteImport } from './routes/cartoes'
+import { Route as CompromissosRouteImport } from './routes/compromissos'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ContasRouteImport } from './routes/contas'
 import { Route as EvolucaoRouteImport } from './routes/evolucao'
@@ -25,6 +26,11 @@ const IndexRoute = IndexRouteImport.update({
 const CartoesRoute = CartoesRouteImport.update({
   id: '/cartoes',
   path: '/cartoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompromissosRoute = CompromissosRouteImport.update({
+  id: '/compromissos',
+  path: '/compromissos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
@@ -56,6 +62,7 @@ const MetasRoute = MetasRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/cartoes': typeof CartoesRoute
+  '/compromissos': typeof CompromissosRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/contas': typeof ContasRoute
   '/evolucao': typeof EvolucaoRoute
@@ -65,6 +72,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/cartoes': typeof CartoesRoute
+  '/compromissos': typeof CompromissosRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/contas': typeof ContasRoute
   '/evolucao': typeof EvolucaoRoute
@@ -75,6 +83,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/cartoes': typeof CartoesRoute
+  '/compromissos': typeof CompromissosRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/contas': typeof ContasRoute
   '/evolucao': typeof EvolucaoRoute
@@ -86,6 +95,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/cartoes'
+    | '/compromissos'
     | '/configuracoes'
     | '/contas'
     | '/evolucao'
@@ -95,6 +105,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/cartoes'
+    | '/compromissos'
     | '/configuracoes'
     | '/contas'
     | '/evolucao'
@@ -104,6 +115,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/cartoes'
+    | '/compromissos'
     | '/configuracoes'
     | '/contas'
     | '/evolucao'
@@ -114,6 +126,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CartoesRoute: typeof CartoesRoute
+  CompromissosRoute: typeof CompromissosRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   ContasRoute: typeof ContasRoute
   EvolucaoRoute: typeof EvolucaoRoute
@@ -135,6 +148,13 @@ declare module '@tanstack/react-router' {
       path: '/cartoes'
       fullPath: '/cartoes'
       preLoaderRoute: typeof CartoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compromissos': {
+      id: '/compromissos'
+      path: '/compromissos'
+      fullPath: '/compromissos'
+      preLoaderRoute: typeof CompromissosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/configuracoes': {
@@ -178,6 +198,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CartoesRoute: CartoesRoute,
+  CompromissosRoute: CompromissosRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
   ContasRoute: ContasRoute,
   EvolucaoRoute: EvolucaoRoute,

@@ -7,10 +7,12 @@ import {
   calculateProgressPercent,
   calculateWorkspaceBalance,
   computeFirstCardDueDate,
+  computeNextDueDate,
   filterTransactions,
   formatBRL,
   parseBRLToCents,
   splitInstallments,
+  summarizeCommitments,
 } from "@/domain/finance";
 
 describe("Motor financeiro (centavos)", () => {
@@ -231,5 +233,33 @@ describe("Motor financeiro (centavos)", () => {
     });
     expect(calculateMonthlyGoalEstimate(100000, 100000, "2027-06-30")).toBeNull();
     expect(calculateMonthlyGoalEstimate(100000, 20000, null)).toBeNull();
+  });
+
+  it("calcula próximas datas de recorrência (mensal, semanal, anual e bissexto)", () => {
+    expect(computeNextDueDate("2027-01-31", "monthly", 31)).toBe("2027-02-28");
+    expect(computeNextDueDate("2028-01-31", "monthly", 31)).toBe("2028-02-29");
+    expect(computeNextDueDate("2026-12-30", "weekly", 30)).toBe("2027-01-06");
+    expect(computeNextDueDate("2024-02-29", "yearly", 29)).toBe("2025-02-28");
+    expect(computeNextDueDate("2026-12-30", "one_time", 30)).toBeNull();
+  });
+
+  it("resume compromissos com vencidos consecutivos sem pagamento, hoje, 7 dias e mês", () => {
+    const summary = summarizeCommitments(
+      [
+        { due_date: "2026-11-10", amount_cents: 12000, status: "pending" },
+        { due_date: "2026-12-10", amount_cents: 12000, status: "pending" },
+        { due_date: "2026-12-30", amount_cents: 5000, status: "pending" },
+        { due_date: "2027-01-03", amount_cents: 8000, status: "pending" },
+        { due_date: "2026-10-10", amount_cents: 12000, status: "paid" },
+      ],
+      "2026-12-30"
+    );
+    expect(summary).toEqual({
+      overdueCents: 24000,
+      dueTodayCents: 5000,
+      next7DaysCents: 13000,
+      thisMonthCents: 17000,
+      totalRemainingCents: 37000,
+    });
   });
 });

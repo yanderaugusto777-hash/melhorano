@@ -1,0 +1,563 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type FormEvent } from "react";
+import { toast } from "sonner";
+import {
+  BarChart3,
+  CalendarClock,
+  CheckCircle2,
+  CreditCard,
+  LayoutDashboard,
+  Leaf,
+  LogOut,
+  Menu,
+  Plus,
+  Repeat,
+  Settings,
+  Target,
+  Wallet,
+  X,
+} from "lucide-react";
+import { fetchUserContext, signOut } from "@/services/auth.service";
+import { fetchAccountsWithBalances } from "@/services/accounts.service";
+import {
+  cancelCommitment,
+  createCommitment,
+  fetchCommitmentsData,
+  generateNextOccurrenceIfNeeded,
+  payCommitmentOccurrence,
+  type CommitmentFrequency,
+  type CommitmentOccurrenceRecord,
+  type CommitmentType,
+} from "@/services/commitments.service";
+import { formatBRL, parseBRLToCents, summarizeCommitments } from "@/domain/finance";
+
+export const Route = createFileRoute("/compromissos")({
+  head: () => ({
+    meta: [{ title: "Compromissos — Melhorano" }],
+  }),
+  component: CompromissosPage,
+});
+
+function CompromissosPage() {
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [menu, setMenu] = useState(false);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [desc, setDesc] = useState("");
+  const [cType, setCType] = useState<CommitmentType>("recurring");
+  const [freq, setFreq] = useState<CommitmentFrequency>("monthly");
+  const [amount, setAmount] = useState("");
+  const [installments, setInstallments] = useState("1");
+  const [firstDueDate, setFirstDueDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [cError, setCError] = useState<string | null>(null);
+  const [cSaving, setCSaving] = useState(false);
+
+  const [payOcc, setPayOcc] = useState<{ occ: CommitmentOccurrenceRecord; title: string } | null>(null);
+  const [payAccountId, setPayAccountId] = useState("");
+  const [payDate, setPayDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [payError, setPayError] = useState<string | null>(null);
+  const [paySaving, setPaySaving] = useState(false);
+
+  const { data: userContext, isLoading: authLoading } = useQuery({
+    queryKey: ["user-context"],
+    queryFn: fetchUserContext,
+    retry: false,
+  });
+
+  useEffect(() => {
+    if (!authLoading && userContext === null) {
+      void navigate({ to: "/login" });
+    }
+  }, [authLoading, userContext, navigate]);
+
+  const workspaceId = userContext?.workspace?.id;
+
+  const { data, isLoading: dataLoading } = useQuery({
+    queryKey: ["commitments-data", workspaceId],
+    queryFn: () => fetchCommitmentsData(workspaceId!),
+    enabled: Boolean(workspaceId),
+  });
+
+  const { data: accountsData } = useQuery({
+    queryKey: ["accounts-with-balances", workspaceId],
+    queryFn: () => fetchAccountsWithBalances(workspaceId!),
+    enabled: Boolean(workspaceId),
+  });
+
+  const commitments = data?.commitments ?? [];
+  const occurrences = data?.occurrences ?? [];
+  const cardPlans = data?.cardPlans ?? [];
+  const pendingCardInstallments = data?.pendingCardInstallments ?? [];
+  const activeAccounts = (accountsData?.accounts ?? []).filter((a) => a.is_active);
+
+  const todayISO = new Date().toISOString().slice(0, 10);
+  const combinedForSummary = [
+    ...occurrences.map((o) => ({ due_date: o.due_date, amount_cents: o.amount_cents, status: o.status })),
+    ...pendingCardInstallments.map((i) => ({
+      due_date: i.due_date,
+      amount_cents: i.amount_cents,
+      status: i.status as "pending" | "paid" | "canceled",
+    })),
+  ];
+  const summary = summarizeCommitments(combinedForSummary, todayISO);
+
+  const commById = new Map(commitments.map((c) => [c.id, c]));
+  const pendingOccs = occurrences.filter((o) => o.status === "pending");
+  const paidOccs = occurrences.filter((o) => o.status === "paid").slice(0, 8);
+
+  async function handleCreateCommitment(e: FormEvent) {
+    e.preventDefault();
+    if (!workspaceId) return;
+    setCError(null);
+    const amountCents = parseBRLToCents(amount);
+    if (amountCents <= 0) {
+      setCError("Informe um valor maior que zero.");
+      return;
+    }
+
+    setCSaving(true);
+    try {
+      const count = cType === "debt" ? Math.max(1, Number(installments) || 1) : 1;
+      await createCommitment({
+        workspace_id: workspaceId,
+        description: desc,
+        commitment_type: cType,
+        frequency: cType === "debt" ? "monthly" : cType === "one_time" ? "one_time" : freq,
+        amount_cents: amountCents,
+        total_amount_cents: cType === "debt" ? amountCents * count : null,
+        first_due_date: firstDueDate,
+        total_installments: count,
+      });
+      setDesc("");
+      setAmount("");
+      setModalOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["commitments-data", workspaceId] });
+      toast.success("Compromisso cadastrado com sucesso.");
+    } catch (err) {
+      setCError(err instanceof Error ? err.message : "Erro ao cadastrar compromisso.");
+    } finally {
+      setCSaving(false);
+    }
+  }
+
+  async function handlePayOccurrence(e: FormEvent) {
+    e.preventDefault();
+    if (!workspaceId || !payOcc) return;
+    setPayError(null);
+    setPaySaving(true);
+    try {
+      await payCommitmentOccurrence({
+        occurrence_id: payOcc.occ.id,
+        paid_date: payDate,
+        account_id: payAccountId || null,
+      });
+      const comm = commById.get(payOcc.occ.commitment_id);
+      if (comm && comm.commitment_type === "recurring") {
+        await generateNextOccurrenceIfNeeded(workspaceId, comm, payOcc.occ.due_date);
+      }
+      setPayOcc(null);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["commitments-data", workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ["accounts-with-balances", workspaceId] }),
+      ]);
+      toast.success("Pagamento registrado com sucesso.");
+    } catch (err) {
+      setPayError(err instanceof Error ? err.message : "Erro ao registrar pagamento.");
+    } finally {
+      setPaySaving(false);
+    }
+  }
+
+  return (
+    <div className="app-shell">
+      {menu && <button className="sidebar-overlay" aria-label="Fechar navegação" onClick={() => setMenu(false)} />}
+      <aside className={`sidebar ${menu ? "is-open" : ""}`}>
+        <div className="mobile-drawer-head">
+          <span className="eyebrow">Navegação</span>
+          <button type="button" className="menu-close" aria-label="Fechar navegação" onClick={() => setMenu(false)}>
+            <X size={20} />
+          </button>
+        </div>
+        <Link className="brand" to="/" onClick={() => setMenu(false)}>
+          <span className="brand-mark">
+            <Leaf size={21} strokeWidth={2.2} />
+          </span>
+          melhorano<span>.</span>
+        </Link>
+        <div className="nav-section">SEU ESPAÇO FINANCEIRO</div>
+        <nav aria-label="Navegação principal">
+          <Link to="/" className="nav-item" onClick={() => setMenu(false)}>
+            <LayoutDashboard size={19} /> Visão geral
+          </Link>
+          <Link to="/evolucao" className="nav-item" onClick={() => setMenu(false)}>
+            <BarChart3 size={19} /> Evolução financeira
+          </Link>
+          <Link to="/contas" className="nav-item" onClick={() => setMenu(false)}>
+            <Wallet size={19} /> Contas e carteiras
+          </Link>
+          <Link to="/cartoes" className="nav-item" onClick={() => setMenu(false)}>
+            <CreditCard size={19} /> Cartões e parcelas
+          </Link>
+          <Link to="/compromissos" className="nav-item active" onClick={() => setMenu(false)}>
+            <CalendarClock size={19} /> Compromissos
+            <span className="active-dot" />
+          </Link>
+          <Link to="/metas" className="nav-item" onClick={() => setMenu(false)}>
+            <Target size={19} /> Metas
+          </Link>
+          <Link to="/configuracoes" className="nav-item" onClick={() => setMenu(false)}>
+            <Settings size={19} /> Configurações
+          </Link>
+        </nav>
+        <div className="sidebar-bottom">
+          <button
+            type="button"
+            onClick={async () => {
+              await signOut();
+              await navigate({ to: "/login" });
+            }}
+            className="help-link w-full text-left"
+          >
+            <LogOut size={18} /> Sair da conta
+          </button>
+        </div>
+      </aside>
+
+      <div className="main-shell">
+        <header className="topbar">
+          <div className="topbar-left">
+            <button type="button" className="menu-button" aria-label="Abrir navegação" onClick={() => setMenu(true)}>
+              <Menu size={22} />
+            </button>
+            <div className="breadcrumb">Meu espaço &rsaquo; <strong>Compromissos</strong></div>
+          </div>
+          <div className="topbar-right">
+            <div className="year-tag">
+              <span /> {new Date().getFullYear()}
+            </div>
+          </div>
+        </header>
+
+        <main>
+          <section className="page-heading">
+            <div>
+              <div className="eyebrow">CONTAS A PAGAR</div>
+              <h1>
+                Compromissos<span>.</span>
+              </h1>
+              <p>
+                Acompanhe contas recorrentes, dívidas e parcelamentos do cartão em um só lugar, sem duplicar despesas.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setCError(null);
+                setModalOpen(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-xl bg-[#143529] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1d4a3a]"
+            >
+              <Plus size={16} /> Novo compromisso
+            </button>
+          </section>
+
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="card p-4">
+              <span className="text-xs text-[#5f726a]">Vencidos</span>
+              <strong className={`mt-1 block text-lg font-bold ${summary.overdueCents > 0 ? "text-red-600" : "text-[#143529]"}`}>
+                {formatBRL(summary.overdueCents)}
+              </strong>
+            </div>
+            <div className="card p-4">
+              <span className="text-xs text-[#5f726a]">Próximos 7 dias</span>
+              <strong className="mt-1 block text-lg font-bold text-[#143529]">{formatBRL(summary.next7DaysCents)}</strong>
+            </div>
+            <div className="card p-4">
+              <span className="text-xs text-[#5f726a]">Neste mês</span>
+              <strong className="mt-1 block text-lg font-bold text-[#143529]">{formatBRL(summary.thisMonthCents)}</strong>
+            </div>
+            <div className="card p-4">
+              <span className="text-xs text-[#5f726a]">Total comprometido</span>
+              <strong className="mt-1 block text-lg font-bold text-[#143529]">{formatBRL(summary.totalRemainingCents)}</strong>
+            </div>
+          </div>
+
+          {dataLoading ? (
+            <div className="card mt-6 p-8 text-center text-sm text-[#5f726a]">Carregando compromissos...</div>
+          ) : (
+            <div className="mt-6 space-y-6">
+              <section className="card p-5">
+                <h2 className="text-base font-bold text-[#143529]">Contas recorrentes e dívidas a pagar</h2>
+                {pendingOccs.length === 0 ? (
+                  <p className="mt-2 text-xs text-[#5f726a]">
+                    Nenhum vencimento pendente. Clique em &ldquo;Novo compromisso&rdquo; para cadastrar contas fixas ou dívidas.
+                  </p>
+                ) : (
+                  <div className="mt-3 divide-y divide-[#eef2f0]">
+                    {pendingOccs.map((occ) => {
+                      const comm = commById.get(occ.commitment_id);
+                      const isOverdue = occ.due_date < todayISO;
+                      const isToday = occ.due_date === todayISO;
+                      return (
+                        <div key={occ.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                          <div>
+                            <strong className="text-[#143529]">
+                              {comm?.description ?? "Compromisso"}
+                              {occ.installment_number ? ` (${occ.installment_number})` : ""}
+                            </strong>
+                            <small className={`block text-xs ${isOverdue ? "text-red-600 font-medium" : "text-[#5f726a]"}`}>
+                              Vence em {occ.due_date} {isOverdue ? "· Vencido" : isToday ? "· Hoje" : ""}
+                            </small>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <strong className="text-[#143529]">{formatBRL(occ.amount_cents)}</strong>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setPayError(null);
+                                setPayAccountId(comm?.account_id ?? activeAccounts[0]?.id ?? "");
+                                setPayOcc({ occ, title: comm?.description ?? "Compromisso" });
+                              }}
+                              className="rounded-lg bg-[#143529] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1d4a3a]"
+                            >
+                              Pagar
+                            </button>
+                            {comm && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  await cancelCommitment(comm.id);
+                                  await queryClient.invalidateQueries({ queryKey: ["commitments-data", workspaceId] });
+                                  toast.success("Compromisso cancelado.");
+                                }}
+                                className="rounded-lg border border-[#d6e0dc] px-2.5 py-1.5 text-xs text-[#5f726a] hover:text-red-600"
+                              >
+                                Cancelar
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
+              <section className="card p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-base font-bold text-[#143529]">Parcelamentos do cartão</h2>
+                  <Link to="/cartoes" className="text-xs font-semibold text-[#143529] hover:underline">
+                    Gerenciar em Cartões →
+                  </Link>
+                </div>
+                {cardPlans.length === 0 ? (
+                  <p className="mt-2 text-xs text-[#5f726a]">Nenhuma compra parcelada no cartão.</p>
+                ) : (
+                  <div className="mt-3 divide-y divide-[#eef2f0]">
+                    {cardPlans.map((plan) => (
+                      <div key={plan.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                        <div>
+                          <strong className="text-[#143529]">{plan.description}</strong>
+                          <small className="block text-xs text-[#5f726a]">
+                            {plan.paid_count}/{plan.total_installments} pagas
+                            {plan.next_due_date ? ` · Próximo: ${plan.next_due_date}` : " · Quitado"}
+                          </small>
+                        </div>
+                        <div className="text-right">
+                          <span className="block text-xs text-[#5f726a]">Restante</span>
+                          <strong className="text-[#143529]">{formatBRL(plan.remaining_cents)}</strong>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+
+              {paidOccs.length > 0 && (
+                <section className="card p-5">
+                  <h2 className="text-base font-bold text-[#143529]">Pagamentos recentes</h2>
+                  <div className="mt-3 divide-y divide-[#eef2f0]">
+                    {paidOccs.map((occ) => {
+                      const comm = commById.get(occ.commitment_id);
+                      return (
+                        <div key={occ.id} className="flex items-center justify-between py-2.5 text-xs">
+                          <span className="inline-flex items-center gap-1.5 text-[#5f726a]">
+                            <CheckCircle2 size={14} className="text-emerald-700" />
+                            <strong className="text-[#143529]">{comm?.description ?? "Compromisso"}</strong> · pago em {occ.paid_at}
+                          </span>
+                          <strong className="text-emerald-700">{formatBRL(occ.amount_cents)}</strong>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
+        </main>
+      </div>
+
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          onClick={() => {
+            if (!cSaving) setModalOpen(false);
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[#143529]">Novo compromisso</h2>
+              <button type="button" onClick={() => setModalOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+            {cError && <div className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{cError}</div>}
+            <form onSubmit={handleCreateCommitment} className="mt-4 space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#143529]">Tipo</label>
+                <select
+                  value={cType}
+                  onChange={(e) => setCType(e.target.value as CommitmentType)}
+                  className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                >
+                  <option value="recurring">Conta recorrente (aluguel, internet, assinatura)</option>
+                  <option value="debt">Dívida ou financiamento parcelado</option>
+                  <option value="one_time">Pagamento único</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#143529]">Descrição</label>
+                <input
+                  type="text"
+                  required
+                  value={desc}
+                  onChange={(e) => setDesc(e.target.value)}
+                  placeholder="Ex: Aluguel, Internet, Financiamento"
+                  className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#143529]">Valor (R$)</label>
+                  <input
+                    type="text"
+                    required
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    placeholder="0,00"
+                    className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#143529]">Primeiro vencimento</label>
+                  <input
+                    type="date"
+                    required
+                    value={firstDueDate}
+                    onChange={(e) => setFirstDueDate(e.target.value)}
+                    className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                  />
+                </div>
+              </div>
+              {cType === "recurring" && (
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#143529]">Frequência</label>
+                  <select
+                    value={freq}
+                    onChange={(e) => setFreq(e.target.value as CommitmentFrequency)}
+                    className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                  >
+                    <option value="monthly">Mensal</option>
+                    <option value="weekly">Semanal</option>
+                    <option value="yearly">Anual</option>
+                  </select>
+                </div>
+              )}
+              {cType === "debt" && (
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#143529]">Quantidade de parcelas</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={120}
+                    value={installments}
+                    onChange={(e) => setInstallments(e.target.value)}
+                    className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                  />
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={cSaving}
+                className="w-full rounded-xl bg-[#143529] py-2.5 text-sm font-semibold text-white hover:bg-[#1d4a3a] disabled:opacity-60"
+              >
+                {cSaving ? "Salvando..." : "Salvar compromisso"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {payOcc && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          onClick={() => {
+            if (!paySaving) setPayOcc(null);
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-[#143529]">Registrar pagamento</h2>
+              <button type="button" onClick={() => setPayOcc(null)}>
+                <X size={20} />
+              </button>
+            </div>
+            <p className="mt-1 text-xs text-[#5f726a]">
+              <strong className="text-[#143529]">{payOcc.title}</strong> · {formatBRL(payOcc.occ.amount_cents)}
+            </p>
+            {payError && <div className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{payError}</div>}
+            <form onSubmit={handlePayOccurrence} className="mt-4 space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#143529]">Data do pagamento</label>
+                <input
+                  type="date"
+                  required
+                  value={payDate}
+                  onChange={(e) => setPayDate(e.target.value)}
+                  className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                />
+              </div>
+              {activeAccounts.length > 0 && (
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#143529]">Conta de pagamento (opcional)</label>
+                  <select
+                    value={payAccountId}
+                    onChange={(e) => setPayAccountId(e.target.value)}
+                    className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                  >
+                    <option value="">Sem conta vinculada</option>
+                    {activeAccounts.map((acc) => (
+                      <option key={acc.id} value={acc.id}>
+                        {acc.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={paySaving}
+                className="w-full rounded-xl bg-[#143529] py-2.5 text-sm font-semibold text-white hover:bg-[#1d4a3a] disabled:opacity-60"
+              >
+                {paySaving ? "Registrando..." : "Confirmar pagamento"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

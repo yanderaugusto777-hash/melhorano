@@ -209,3 +209,49 @@ export function filterTransactions<T extends { kind: "income" | "expense"; descr
     .filter((t) => kindFilter === "all" || t.kind === kindFilter)
     .filter((t) => !normalized || t.description.toLowerCase().includes(normalized));
 }
+
+export function computeNextDueDate(
+  dueDateISO: string,
+  frequency: "monthly" | "weekly" | "yearly" | "one_time",
+  dueDay: number
+): string | null {
+  if (frequency === "one_time") return null;
+  if (frequency === "monthly") return addMonthsClamped(dueDateISO, 1, dueDay);
+  if (frequency === "yearly") return addMonthsClamped(dueDateISO, 12, dueDay);
+  const [y = 2026, m = 1, d = 1] = dueDateISO.split("-").map(Number);
+  const dt = new Date(y, m - 1, d + 7);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+}
+
+export function summarizeCommitments(
+  occurrences: Array<{ due_date: string; amount_cents: number; status: "pending" | "paid" | "canceled" }>,
+  todayISO: string
+) {
+  const [y = 2026, m = 1, d = 1] = todayISO.split("-").map(Number);
+  const plus7 = new Date(y, m - 1, d + 7);
+  const plus7ISO = `${plus7.getFullYear()}-${String(plus7.getMonth() + 1).padStart(2, "0")}-${String(plus7.getDate()).padStart(2, "0")}`;
+  const monthPrefix = todayISO.slice(0, 7);
+
+  let overdueCents = 0;
+  let dueTodayCents = 0;
+  let next7DaysCents = 0;
+  let thisMonthCents = 0;
+  let totalRemainingCents = 0;
+
+  for (const occ of occurrences) {
+    if (occ.status !== "pending") continue;
+    totalRemainingCents += occ.amount_cents;
+    if (occ.due_date < todayISO) overdueCents += occ.amount_cents;
+    if (occ.due_date === todayISO) dueTodayCents += occ.amount_cents;
+    if (occ.due_date >= todayISO && occ.due_date <= plus7ISO) next7DaysCents += occ.amount_cents;
+    if (occ.due_date.startsWith(monthPrefix)) thisMonthCents += occ.amount_cents;
+  }
+
+  return {
+    overdueCents,
+    dueTodayCents,
+    next7DaysCents,
+    thisMonthCents,
+    totalRemainingCents,
+  };
+}

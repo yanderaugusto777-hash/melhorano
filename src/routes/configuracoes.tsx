@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import {
   ArrowLeft,
   BarChart3,
+  CalendarClock,
   CheckCircle2,
   CreditCard,
   Download,
@@ -166,6 +167,9 @@ function ConfiguracoesPage() {
           </Link>
           <Link to="/cartoes" className="nav-item" onClick={() => setMenuOpen(false)}>
             <CreditCard size={19} /> Cartões e parcelas
+          </Link>
+          <Link to="/compromissos" className="nav-item" onClick={() => setMenuOpen(false)}>
+            <CalendarClock size={19} /> Compromissos
           </Link>
           <Link to="/metas" className="nav-item" onClick={() => setMenuOpen(false)}>
             <Target size={19} /> Metas
