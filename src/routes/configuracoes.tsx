@@ -126,10 +126,14 @@ function ConfiguracoesPage() {
 
   return (
     <div className="app-shell">
-      <div
-        className={menuOpen ? "sidebar-overlay open" : "sidebar-overlay"}
-        onClick={() => setMenuOpen(false)}
-      />
+      {menuOpen && (
+        <button
+          type="button"
+          className="sidebar-overlay"
+          aria-label="Fechar navegação"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
       <aside className={menuOpen ? "sidebar open" : "sidebar"}>
         <div className="mobile-drawer-head">
           <span className="eyebrow">Navegação</span>
@@ -181,7 +185,8 @@ function ConfiguracoesPage() {
         </div>
       </aside>
 
-      <main className="main">
+      <div className="main-shell">
+        <main className="main">
         <div className="topbar">
           <button
             type="button"
@@ -296,7 +301,8 @@ function ConfiguracoesPage() {
             )}
           </div>
         </section>
-      </main>
+        </main>
+      </div>
     </div>
   );
 }
