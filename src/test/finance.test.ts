@@ -108,4 +108,116 @@ describe("Motor financeiro (centavos)", () => {
     // Dia 31 em fevereiro ajusta para 28/02
     expect(addMonthsClamped("2027-01-31", 1, 31)).toBe("2027-02-28");
   });
+
+  it("converte valores monetários extremos e inválidos em centavos inteiros", () => {
+    expect(parseBRLToCents("0,01")).toBe(1);
+    expect(parseBRLToCents("0,03")).toBe(3);
+    expect(parseBRLToCents("999.999,99")).toBe(99999999);
+    expect(parseBRLToCents("R$ 10,50")).toBe(1050);
+    expect(parseBRLToCents("")).toBe(0);
+    expect(parseBRLToCents("abc")).toBe(0);
+    expect(parseBRLToCents("0,00")).toBe(0);
+  });
+
+  it("divide parcelamentos de 2x, 3x, 6x, 10x e 12x preservando soma exata sem valores negativos", () => {
+    const cases: Array<[number, number]> = [
+      [1, 2],
+      [3, 2],
+      [10000, 3],
+      [10001, 6],
+      [99999, 10],
+      [100000, 12],
+    ];
+    for (const [total, count] of cases) {
+      const parts = splitInstallments(total, count);
+      expect(parts).toHaveLength(count);
+      expect(parts.reduce((acc, v) => acc + v, 0)).toBe(total);
+      for (const p of parts) {
+        expect(Number.isInteger(p)).toBe(true);
+        expect(p).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it("trata datas de fechamento, ano bissexto e virada de ano", () => {
+    // Dia anterior, exato e posterior ao fechamento (fecha 10, vence 17)
+    expect(computeFirstCardDueDate("2027-03-09", 10, 17)).toBe("2027-03-17");
+    expect(computeFirstCardDueDate("2027-03-10", 10, 17)).toBe("2027-04-17");
+    expect(computeFirstCardDueDate("2027-03-11", 10, 17)).toBe("2027-04-17");
+    // Virada de ano (dezembro após fechamento -> janeiro do ano seguinte)
+    expect(computeFirstCardDueDate("2026-12-15", 10, 17)).toBe("2027-01-17");
+    // Fevereiro em ano bissexto (2028) vs comum (2027) para vencimento 29/30/31
+    expect(addMonthsClamped("2028-01-31", 1, 29)).toBe("2028-02-29");
+    expect(addMonthsClamped("2028-01-31", 1, 31)).toBe("2028-02-29");
+    expect(addMonthsClamped("2027-01-31", 1, 29)).toBe("2027-02-28");
+  });
+
+  it("calcula resumo financeiro sem receitas, sem despesas e sem NaN/Infinity", () => {
+    const noIncome = calculateMonthlySummary([
+      { kind: "expense", amount_cents: 5000, status: "paid" },
+    ]);
+    expect(noIncome).toEqual({
+      incomeCents: 0,
+      expenseCents: 5000,
+      savingsCents: -5000,
+      savingsRatePercent: 0,
+    });
+    expect(Number.isFinite(noIncome.savingsRatePercent)).toBe(true);
+
+    const onlyIncome = calculateMonthlySummary([
+      { kind: "income", amount_cents: 10000, status: "paid" },
+      { kind: "income", amount_cents: 5000, status: "canceled" },
+    ]);
+    expect(onlyIncome).toEqual({
+      incomeCents: 10000,
+      expenseCents: 0,
+      savingsCents: 10000,
+      savingsRatePercent: 100,
+    });
+  });
+
+  it("preserva patrimônio total em transferências entre múltiplas contas", () => {
+    const accA = calculateAccountBalance({
+      initialBalanceCents: 100000,
+      paidIncomeCents: 20000,
+      paidExpenseCents: 5000,
+      transfersInCents: 0,
+      transfersOutCents: 30000,
+    });
+    const accB = calculateAccountBalance({
+      initialBalanceCents: 50000,
+      paidIncomeCents: 0,
+      paidExpenseCents: 10000,
+      transfersInCents: 30000,
+      transfersOutCents: 15000,
+    });
+    const accC = calculateAccountBalance({
+      initialBalanceCents: 0,
+      paidIncomeCents: 0,
+      paidExpenseCents: 0,
+      transfersInCents: 15000,
+      transfersOutCents: 0,
+    });
+    // Patrimônio líquido total = (100000+50000+0) + 20000 - (5000+10000) = 155000
+    expect(accA + accB + accC).toBe(155000);
+  });
+
+  it("atualiza saldos corretamente em sequência de criação, edição e exclusão", () => {
+    const accounts = [{ initial_balance_cents: 10000, is_active: true }];
+    // 1. Criar despesa de R$ 100,00 (10000) -> saldo 0
+    const afterCreate = calculateWorkspaceBalance(accounts, [
+      { kind: "expense", amount_cents: 10000, status: "paid", credit_card_id: null },
+    ]);
+    expect(afterCreate).toBe(0);
+
+    // 2. Editar despesa para R$ 150,00 (15000) -> saldo -5000
+    const afterEdit = calculateWorkspaceBalance(accounts, [
+      { kind: "expense", amount_cents: 15000, status: "paid", credit_card_id: null },
+    ]);
+    expect(afterEdit).toBe(-5000);
+
+    // 3. Excluir despesa -> saldo volta para 10000
+    const afterDelete = calculateWorkspaceBalance(accounts, []);
+    expect(afterDelete).toBe(10000);
+  });
 });
