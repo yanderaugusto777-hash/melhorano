@@ -149,7 +149,7 @@ function ConfiguracoesPage() {
           </button>
         </div>
         <Link to="/" className="brand">
-          <img src="/logo-horizontal.svg" alt="Melhorano" className="h-9 w-auto" />
+          <img src="/logo-horizontal.svg" alt="Melhorano" className="h-12 w-auto" />
         </Link>
         <div className="workspace-label">SEU ESPAÇO FINANCEIRO</div>
         <nav aria-label="Navegação principal">

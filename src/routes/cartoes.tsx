@@ -229,7 +229,7 @@ function CartoesPage() {
       {menu && <button className="sidebar-overlay" aria-label="Fechar navegação" onClick={() => setMenu(false)} />}
       <aside className={`sidebar ${menu ? "is-open" : ""}`}>
         <Link className="brand" to="/">
-          <img src="/logo-horizontal.svg" alt="Melhorano" className="h-9 w-auto" />
+          <img src="/logo-horizontal.svg" alt="Melhorano" className="h-12 w-auto" />
         </Link>
         <div className="workspace-label">SEU ESPAÇO FINANCEIRO</div>
         <nav aria-label="Navegação principal">
