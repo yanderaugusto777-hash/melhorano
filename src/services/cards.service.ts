@@ -56,9 +56,21 @@ export async function fetchCardsWithSummary(workspaceId: string): Promise<{
   installments: InstallmentRecord[];
 }> {
   const [cardsRes, plansRes, instRes] = await Promise.all([
-    supabase.from("credit_cards").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: true }),
-    supabase.from("installment_plans").select("*").eq("workspace_id", workspaceId).order("purchase_date", { ascending: false }),
-    supabase.from("installments").select("*").eq("workspace_id", workspaceId).order("due_date", { ascending: true }),
+    supabase
+      .from("credit_cards")
+      .select("id, workspace_id, payment_account_id, name, credit_limit_cents, closing_day, due_day, is_active")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("installment_plans")
+      .select("id, workspace_id, credit_card_id, description, total_amount_cents, total_installments, purchase_date, first_due_date")
+      .eq("workspace_id", workspaceId)
+      .order("purchase_date", { ascending: false }),
+    supabase
+      .from("installments")
+      .select("id, workspace_id, plan_id, installment_number, amount_cents, due_date, status, paid_at")
+      .eq("workspace_id", workspaceId)
+      .order("due_date", { ascending: true }),
   ]);
 
   if (cardsRes.error) throw cardsRes.error;

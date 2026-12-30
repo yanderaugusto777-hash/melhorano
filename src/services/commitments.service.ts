@@ -45,14 +45,26 @@ export interface CardInstallmentPlanView {
 
 export async function fetchCommitmentsData(workspaceId: string, serverTodayISO?: string) {
   const [commRes, occRes, plansRes, instRes] = await Promise.all([
-    supabase.from("commitments").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: false }),
+    supabase
+      .from("commitments")
+      .select("id, workspace_id, description, commitment_type, frequency, amount_cents, total_amount_cents, due_day, account_id, is_active, created_at, updated_at")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: false }),
     supabase
       .from("commitment_occurrences")
-      .select("*")
+      .select("id, workspace_id, commitment_id, installment_number, due_date, amount_cents, status, paid_at, transaction_id")
       .eq("workspace_id", workspaceId)
       .order("due_date", { ascending: true }),
-    supabase.from("installment_plans").select("*").eq("workspace_id", workspaceId).order("purchase_date", { ascending: false }),
-    supabase.from("installments").select("*").eq("workspace_id", workspaceId).order("due_date", { ascending: true }),
+    supabase
+      .from("installment_plans")
+      .select("id, description, total_amount_cents, total_installments")
+      .eq("workspace_id", workspaceId)
+      .order("purchase_date", { ascending: false }),
+    supabase
+      .from("installments")
+      .select("plan_id, amount_cents, due_date, status")
+      .eq("workspace_id", workspaceId)
+      .order("due_date", { ascending: true }),
   ]);
 
   if (commRes.error) throw commRes.error;

@@ -76,10 +76,14 @@ export async function fetchDashboardSnapshot(
   const sevenDaysEnd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
   const [accountsRes, txRes, allPaidRes, transfersRes, last7Res, upcomingRes, goalsRes] = await Promise.all([
-    supabase.from("accounts").select("*").eq("workspace_id", workspaceId).eq("is_active", true),
+    supabase
+      .from("accounts")
+      .select("id, workspace_id, name, type, institution, initial_balance_cents, is_active")
+      .eq("workspace_id", workspaceId)
+      .eq("is_active", true),
     supabase
       .from("transactions")
-      .select("*")
+      .select("id, workspace_id, account_id, category_id, kind, description, amount_cents, competence_date, due_date, paid_at, status, notes")
       .eq("workspace_id", workspaceId)
       .gte("competence_date", start)
       .lte("competence_date", end)
@@ -101,13 +105,17 @@ export async function fetchDashboardSnapshot(
       .lte("competence_date", sevenDaysEnd),
     supabase
       .from("transactions")
-      .select("*")
+      .select("id, workspace_id, account_id, category_id, kind, description, amount_cents, competence_date, due_date, paid_at, status, notes")
       .eq("workspace_id", workspaceId)
       .eq("kind", "expense")
       .eq("status", "pending")
       .order("due_date", { ascending: true })
       .limit(5),
-    supabase.from("goals").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: true }),
+    supabase
+      .from("goals")
+      .select("id, workspace_id, name, category, target_cents, current_cents, deadline")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: true }),
   ]);
 
   if (accountsRes.error) throw accountsRes.error;

@@ -36,12 +36,12 @@ export async function fetchGoalsWithContributions(workspaceId: string): Promise<
   const [goalsRes, contribRes] = await Promise.all([
     supabase
       .from("goals")
-      .select("*")
+      .select("id, workspace_id, name, category, goal_type, status, target_cents, current_cents, deadline, created_at, updated_at")
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: false }),
     supabase
       .from("goal_contributions")
-      .select("*")
+      .select("id, workspace_id, goal_id, created_by, kind, amount_cents, contribution_date, notes, created_at")
       .eq("workspace_id", workspaceId)
       .order("contribution_date", { ascending: false })
       .order("created_at", { ascending: false }),

@@ -28,7 +28,11 @@ export async function fetchAccountsWithBalances(workspaceId: string): Promise<{
   transfers: TransferRecord[];
 }> {
   const [accRes, txRes, trRes] = await Promise.all([
-    supabase.from("accounts").select("*").eq("workspace_id", workspaceId).order("created_at", { ascending: true }),
+    supabase
+      .from("accounts")
+      .select("id, workspace_id, name, type, institution, initial_balance_cents, is_active")
+      .eq("workspace_id", workspaceId)
+      .order("created_at", { ascending: true }),
     supabase
       .from("transactions")
       .select("id, account_id, kind, amount_cents, status")
@@ -37,7 +41,7 @@ export async function fetchAccountsWithBalances(workspaceId: string): Promise<{
       .not("account_id", "is", null),
     supabase
       .from("transfers")
-      .select("*")
+      .select("id, workspace_id, from_account_id, to_account_id, amount_cents, transfer_date, description, created_at")
       .eq("workspace_id", workspaceId)
       .order("transfer_date", { ascending: false })
       .limit(30),
