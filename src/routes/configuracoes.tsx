@@ -149,10 +149,7 @@ function ConfiguracoesPage() {
           </button>
         </div>
         <Link to="/" className="brand">
-          <span className="brand-badge">
-            <Leaf size={22} strokeWidth={2.2} />
-          </span>
-          melhorano<span className="brand-dot">.</span>
+          <img src="/logo-horizontal.svg" alt="Melhorano" className="h-9 w-auto" />
         </Link>
         <div className="workspace-label">SEU ESPAÇO FINANCEIRO</div>
         <nav aria-label="Navegação principal">

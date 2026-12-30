@@ -146,10 +146,7 @@ function EvolucaoPage() {
       {menu && <button className="sidebar-overlay" aria-label="Fechar navegação" onClick={() => setMenu(false)} />}
       <aside className={`sidebar ${menu ? "is-open" : ""}`}>
         <Link className="brand" to="/">
-          <span className="brand-mark">
-            <Leaf size={22} strokeWidth={2.2} />
-          </span>
-          melhorano<span className="brand-dot">.</span>
+          <img src="/logo-horizontal.svg" alt="Melhorano" className="h-9 w-auto" />
         </Link>
         <div className="workspace-label">SEU ESPAÇO FINANCEIRO</div>
         <nav aria-label="Navegação principal">
