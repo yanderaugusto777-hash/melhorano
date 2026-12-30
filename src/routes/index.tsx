@@ -200,7 +200,10 @@ function Dashboard() {
       setTxAmount("");
       setEditingTx(null);
       setModalOpen(false);
-      await queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ["accounts-summary", workspaceId] }),
+      ]);
     } catch (err) {
       setTxError(
         err instanceof Error
@@ -217,7 +220,10 @@ function Dashboard() {
     if (!window.confirm(`Excluir o lançamento "${tx.description}"?`)) return;
     try {
       await deleteTransaction(tx.id);
-      await queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ["accounts-summary", workspaceId] }),
+      ]);
     } catch (err) {
       window.alert(
         err instanceof Error ? err.message : "Não foi possível excluir o lançamento."
@@ -972,15 +978,15 @@ function Dashboard() {
                   <option value="pending">Pendente</option>
                 </select>
               </div>
-              {(snapshot?.accounts.length ?? 0) > 0 && (
+              {(snapshot?.accounts.length ?? 0) > 0 ? (
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[#143529]">Conta (opcional)</label>
+                  <label className="mb-1 block text-xs font-medium text-[#143529]">Conta / Carteira (opcional)</label>
                   <select
                     value={txAccountId}
                     onChange={(e) => setTxAccountId(e.target.value)}
                     className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
                   >
-                    <option value="">Sem conta vinculada</option>
+                    <option value="">Não vincular a uma conta</option>
                     {snapshot?.accounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
                         {acc.name}
@@ -988,6 +994,10 @@ function Dashboard() {
                     ))}
                   </select>
                 </div>
+              ) : (
+                <p className="text-xs text-[#5f726a]">
+                  Nenhuma conta cadastrada — o lançamento será registrado sem conta vinculada.
+                </p>
               )}
               <button
                 type="submit"
