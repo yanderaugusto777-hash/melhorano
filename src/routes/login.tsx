@@ -147,8 +147,11 @@ function LoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#f6f8f7] px-4 py-12">
       <div className="w-full max-w-md rounded-2xl border border-[#e3e9e6] bg-white p-8 shadow-sm">
-        <div className="mb-6">
-          <img src="/logo-horizontal.svg" alt="Melhorano" className="h-16 w-auto" />
+        <div className="mb-6 flex items-center gap-2.5 text-xl font-bold text-[#143529]">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#143529] text-white">
+            <Leaf size={20} strokeWidth={2.2} />
+          </span>
+          melhorano<span className="text-[#2f9e66]">.</span>
         </div>
 
         <h1 className="text-2xl font-bold tracking-tight text-[#143529]">

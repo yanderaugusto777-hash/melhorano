@@ -272,7 +272,10 @@ function Dashboard() {
       <div className="app-shell">
         <aside className="sidebar" aria-hidden="true">
           <div className="brand">
-            <img src="/logo-horizontal.svg" alt="Melhorano" className="w-full max-w-[190px] h-auto" />
+            <span className="brand-badge">
+              <Leaf size={22} strokeWidth={2.2} />
+            </span>
+            melhorano<span className="brand-dot">.</span>
           </div>
           <div className="workspace-label">SEU ESPAÇO FINANCEIRO</div>
           <div className="mt-4 space-y-2">
@@ -383,7 +386,10 @@ function Dashboard() {
       {menu && <button className="sidebar-overlay" aria-label="Fechar navegação" onClick={() => setMenu(false)} />}
       <aside className={`sidebar ${menu ? "is-open" : ""}`}>
         <a className="brand" href="#overview" aria-label="Melhorano, início">
-          <img src="/logo-horizontal.svg" alt="Melhorano" className="h-9 w-auto" />
+          <span className="brand-mark">
+            <Leaf size={22} strokeWidth={2.2} />
+          </span>
+          melhorano<span className="brand-dot">.</span>
         </a>
         <div className="workspace-label">SEU ESPAÇO FINANCEIRO</div>
         <nav aria-label="Navegação principal">
