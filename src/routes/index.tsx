@@ -414,6 +414,9 @@ function Dashboard() {
           <Link to="/configuracoes" className="nav-item" onClick={() => setMenu(false)}>
             <Settings size={19} /> Configurações
           </Link>
+          <Link to="/metas" className="nav-item" onClick={() => setMenu(false)}>
+            <Target size={19} /> Metas
+          </Link>
         </nav>
         <div className="sidebar-bottom">
           <div className="journey-card">

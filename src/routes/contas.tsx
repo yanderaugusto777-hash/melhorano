@@ -16,6 +16,7 @@ import {
   PiggyBank,
   Plus,
   Settings,
+  Target,
   TrendingUp,
   Wallet,
   X,
@@ -238,6 +239,9 @@ function ContasPage() {
           </Link>
           <Link to="/cartoes" className="nav-item" onClick={() => setMenu(false)}>
             <CreditCard size={19} /> Cartões e parcelas
+          </Link>
+          <Link to="/metas" className="nav-item" onClick={() => setMenu(false)}>
+            <Target size={19} /> Metas
           </Link>
           <Link to="/configuracoes" className="nav-item" onClick={() => setMenu(false)}>
             <Settings size={19} /> Configurações

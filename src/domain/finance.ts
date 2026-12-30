@@ -104,6 +104,28 @@ export function calculateProgressPercent(currentCents: number, targetCents: numb
   return Math.min(100, Math.max(0, Math.round((currentCents / targetCents) * 100)));
 }
 
+export function calculateMonthlyGoalEstimate(
+  targetCents: number,
+  currentCents: number,
+  deadlineISO: string | null,
+  now = new Date()
+): { remainingCents: number; monthsRemaining: number; monthlyCents: number } | null {
+  const remainingCents = Math.max(0, targetCents - currentCents);
+  if (remainingCents === 0 || !deadlineISO) return null;
+
+  const [yStr, mStr] = deadlineISO.split("-");
+  const targetYear = Number(yStr);
+  const targetMonth = Number(mStr);
+  if (!Number.isFinite(targetYear) || !Number.isFinite(targetMonth)) return null;
+
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1;
+  const monthsRemaining = Math.max(1, (targetYear - currentYear) * 12 + (targetMonth - currentMonth) + 1);
+  const monthlyCents = Math.ceil(remainingCents / monthsRemaining);
+
+  return { remainingCents, monthsRemaining, monthlyCents };
+}
+
 export interface WorkspaceBalanceAccount {
   initial_balance_cents: number;
   is_active: boolean;

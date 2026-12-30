@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addMonthsClamped,
   calculateAccountBalance,
+  calculateMonthlyGoalEstimate,
   calculateMonthlySummary,
   calculateProgressPercent,
   calculateWorkspaceBalance,
@@ -219,5 +220,16 @@ describe("Motor financeiro (centavos)", () => {
     // 3. Excluir despesa -> saldo volta para 10000
     const afterDelete = calculateWorkspaceBalance(accounts, []);
     expect(afterDelete).toBe(10000);
+  });
+
+  it("calcula estimativa mensal de meta financeira sem afetar saldos", () => {
+    const est = calculateMonthlyGoalEstimate(120000, 20000, "2027-06-30", new Date("2027-01-15T12:00:00Z"));
+    expect(est).toEqual({
+      remainingCents: 100000,
+      monthsRemaining: 6,
+      monthlyCents: 16667,
+    });
+    expect(calculateMonthlyGoalEstimate(100000, 100000, "2027-06-30")).toBeNull();
+    expect(calculateMonthlyGoalEstimate(100000, 20000, null)).toBeNull();
   });
 });

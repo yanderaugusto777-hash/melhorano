@@ -15,6 +15,7 @@ import {
   Settings,
   Share,
   Smartphone,
+  Target,
   User,
   Wallet,
   X,
@@ -165,6 +166,9 @@ function ConfiguracoesPage() {
           </Link>
           <Link to="/cartoes" className="nav-item" onClick={() => setMenuOpen(false)}>
             <CreditCard size={19} /> Cartões e parcelas
+          </Link>
+          <Link to="/metas" className="nav-item" onClick={() => setMenuOpen(false)}>
+            <Target size={19} /> Metas
           </Link>
           <Link to="/configuracoes" className="nav-item active" onClick={() => setMenuOpen(false)}>
             <Settings size={19} /> Configurações

@@ -14,6 +14,7 @@ import {
   Plus,
   Settings,
   ShoppingBag,
+  Target,
   Wallet,
   X,
 } from "lucide-react";
@@ -246,6 +247,9 @@ function CartoesPage() {
           <Link to="/cartoes" className="nav-item active" onClick={() => setMenu(false)}>
             <CreditCard size={19} /> Cartões e parcelas
             <span className="active-dot" />
+          </Link>
+          <Link to="/metas" className="nav-item" onClick={() => setMenu(false)}>
+            <Target size={19} /> Metas
           </Link>
           <Link to="/configuracoes" className="nav-item" onClick={() => setMenu(false)}>
             <Settings size={19} /> Configurações
