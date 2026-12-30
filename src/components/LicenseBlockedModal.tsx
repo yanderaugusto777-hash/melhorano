@@ -1,35 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
-import { AlertTriangle, ExternalLink, Loader2, Lock, LogOut } from "lucide-react";
+import { AlertTriangle, ExternalLink, Loader2, Lock, LogOut, RefreshCw } from "lucide-react";
 import { fetchUserContext, signOut } from "@/services/auth.service";
-import { isLicenseActive } from "@/types/database";
+import { getServerNowDate, isLicenseActive } from "@/types/database";
 
 const CHECKOUT_URL = "https://pay.cakto.com.br/3f7qjvq_1582794?sck=pagina-de-vendas";
 
 export function LicenseBlockedModal() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  const { data: userContext, isLoading, isFetching } = useQuery({
+  const { data: userContext, isLoading, isFetching, refetch } = useQuery({
     queryKey: ["user-context"],
     queryFn: fetchUserContext,
     retry: false,
     refetchIntervalInBackground: true,
     refetchInterval: (query) => {
       const ctx = query.state.data;
-      if (!ctx || isLicenseActive(ctx.license)) return false;
+      if (!ctx || isLicenseActive(ctx.license, getServerNowDate(ctx.serverNowOffsetMs))) return false;
       return 4000;
     },
-  });
-
-  console.debug("[LicenseBlockedModal]", {
-    pathname,
-    isLoading,
-    isFetching,
-    workspaceId: userContext?.workspace?.id ?? null,
-    licenseStatus: userContext?.license?.status ?? null,
-    validFrom: userContext?.license?.valid_from ?? null,
-    validUntil: userContext?.license?.valid_until ?? null,
-    isActive: isLicenseActive(userContext?.license ?? null),
   });
 
   if (pathname === "/login" || isLoading || !userContext) {
@@ -37,26 +26,32 @@ export function LicenseBlockedModal() {
   }
 
   const license = userContext.license;
-  if (isLicenseActive(license)) {
+  const serverNow = getServerNowDate(userContext.serverNowOffsetMs);
+  if (isLicenseActive(license, serverNow)) {
     return null;
   }
 
   const isCanceled = license?.status === "canceled";
   const isExpired =
     license?.status === "expired" ||
-    (license?.status === "active" && license.valid_until && new Date(license.valid_until) <= new Date());
+    Boolean(license?.status === "active" && license.valid_until && serverNow && new Date(license.valid_until) <= serverNow);
+  const isServerTimeError = Boolean(userContext.serverTimeError && !isCanceled && !isExpired);
 
   const title = isCanceled
     ? "Seu acesso ao Melhorano foi encerrado."
     : isExpired
       ? "Sua licença anual expirou."
-      : "Ativando seu acesso...";
+      : isServerTimeError
+        ? "Instabilidade temporária ao validar seu acesso"
+        : "Ativando seu acesso...";
 
   const description = isCanceled
     ? "O acesso ao seu espaço financeiro está temporariamente bloqueado porque sua licença foi cancelada ou reembolsada. Seus dados permanecem preservados conforme a política de retenção do Melhorano."
     : isExpired
       ? "O período de 12 meses da sua licença anual terminou. Seus dados históricos continuam preservados com segurança."
-      : "Se você acabou de concluir sua compra, aguarde alguns instantes enquanto confirmamos seu pagamento. Esta tela será liberada automaticamente assim que sua licença for ativada.";
+      : isServerTimeError
+        ? "Não foi possível confirmar o horário do servidor no momento. Estamos tentando novamente automaticamente — seu acesso será liberado assim que a conexão estabilizar."
+        : "Se você acabou de concluir sua compra, aguarde alguns instantes enquanto confirmamos seu pagamento. Esta tela será liberada automaticamente assim que sua licença for ativada.";
 
   return (
     <div
@@ -87,18 +82,32 @@ export function LicenseBlockedModal() {
         <p className="mt-3 text-sm font-medium text-[#143529]">
           {isCanceled || isExpired
             ? "Quer voltar a utilizar o Melhorano? Adquira uma nova licença para reativar seu acesso."
-            : "Ainda não concluiu a compra? Adquira sua licença anual com o mesmo e-mail desta conta."}
+            : isServerTimeError
+              ? "Se preferir, clique abaixo para tentar validar novamente agora."
+              : "Ainda não concluiu a compra? Adquira sua licença anual com o mesmo e-mail desta conta."}
         </p>
 
         <div className="mt-6 flex flex-col gap-2.5">
-          <a
-            href={CHECKOUT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#143529] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1d4a3a]"
-          >
-            Reativar meu acesso <ExternalLink size={16} />
-          </a>
+          {isServerTimeError ? (
+            <button
+              type="button"
+              disabled={isFetching}
+              onClick={() => void refetch()}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#143529] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1d4a3a] disabled:opacity-60"
+            >
+              <RefreshCw size={16} className={isFetching ? "animate-spin" : ""} />
+              {isFetching ? "Tentando novamente..." : "Tentar novamente"}
+            </button>
+          ) : (
+            <a
+              href={CHECKOUT_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#143529] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1d4a3a]"
+            >
+              Reativar meu acesso <ExternalLink size={16} />
+            </a>
+          )}
 
           <button
             type="button"

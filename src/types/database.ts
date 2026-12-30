@@ -34,8 +34,15 @@ export interface WorkspaceLicense {
   provider_transaction_id: string | null;
 }
 
-export function isLicenseActive(license: WorkspaceLicense | null, now = new Date()): boolean {
-  if (!license || license.status !== "active") return false;
+export function getServerNowDate(serverNowOffsetMs: number | null | undefined, clientNowMs = Date.now()): Date | null {
+  if (serverNowOffsetMs === null || serverNowOffsetMs === undefined || !Number.isFinite(serverNowOffsetMs)) {
+    return null;
+  }
+  return new Date(clientNowMs + serverNowOffsetMs);
+}
+
+export function isLicenseActive(license: WorkspaceLicense | null, now: Date | null = new Date()): boolean {
+  if (!license || !now || license.status !== "active") return false;
   if (!license.valid_from || !license.valid_until) return false;
   const from = new Date(license.valid_from).getTime();
   const until = new Date(license.valid_until).getTime();

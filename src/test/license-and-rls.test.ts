@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLicenseActive, type WorkspaceLicense } from "@/types/database";
+import { getServerNowDate, isLicenseActive, type WorkspaceLicense } from "@/types/database";
 
 const baseLicense: WorkspaceLicense = {
   id: "lic-1",
@@ -31,5 +31,19 @@ describe("Workspace license rules", () => {
 
   it("returns false when license is null", () => {
     expect(isLicenseActive(null)).toBe(false);
+  });
+
+  it("rejects license not yet started and accepts when server clock offset advances", () => {
+    const serverValidFrom = "2026-12-30T02:54:35.000Z";
+    const license = {
+      ...baseLicense,
+      valid_from: serverValidFrom,
+      valid_until: "2027-12-30T02:54:35.000Z",
+    };
+    const browserBehindMs = new Date("2026-12-30T02:54:00.000Z").getTime();
+    expect(isLicenseActive(license, new Date(browserBehindMs))).toBe(false);
+    expect(isLicenseActive(license, getServerNowDate(35_000, browserBehindMs))).toBe(true);
+    // Fail-closed when server clock is unavailable (null)
+    expect(isLicenseActive(license, getServerNowDate(null, browserBehindMs))).toBe(false);
   });
 });

@@ -40,7 +40,7 @@ import {
   type TransactionRecord,
 } from "@/services/finance.service";
 import { formatBRL, parseBRLToCents, calculateProgressPercent } from "@/domain/finance";
-import { isLicenseActive } from "@/types/database";
+import { getServerNowDate, isLicenseActive } from "@/types/database";
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { month?: number; year?: number } => ({
@@ -261,7 +261,11 @@ function Dashboard() {
     .join("")
     .slice(0, 2)
     .toUpperCase();
-  const licenseActive = isLicenseActive(userContext?.license ?? null);
+  const serverTimeError = Boolean(userContext?.serverTimeError);
+  const licenseActive = isLicenseActive(
+    userContext?.license ?? null,
+    getServerNowDate(userContext?.serverNowOffsetMs),
+  );
 
   const summary = snapshot?.summary ?? {
     incomeCents: 0,
@@ -323,11 +327,13 @@ function Dashboard() {
             <span className="journey-icon">
               <Sparkles size={20} />
             </span>
-            <h3>{licenseActive ? "Licença ativa." : "Licença inativa."}</h3>
+            <h3>{licenseActive ? "Licença ativa." : serverTimeError ? "Validando acesso..." : "Licença inativa."}</h3>
             <p>
               {licenseActive
                 ? "Seu espaço financeiro está liberado para lançamentos."
-                : "Modo somente leitura. Ative sua licença anual para editar."}
+                : serverTimeError
+                  ? "Confirmando horário do servidor..."
+                  : "Modo somente leitura. Ative sua licença anual para editar."}
             </p>
             <a href="#goals">
               Acompanhar minhas metas <ArrowUpRight size={15} />
@@ -867,7 +873,9 @@ function Dashboard() {
                   <strong>Melhorano {currentYear}</strong>
                   <p>Painel conectado ao Supabase com isolamento por usuário e cálculos em centavos.</p>
                 </div>
-                <span className="achievement-tag">{licenseActive ? "Licença ativa" : "Modo leitura"}</span>
+                <span className="achievement-tag">
+                  {licenseActive ? "Licença ativa" : serverTimeError ? "Validando" : "Modo leitura"}
+                </span>
               </section>
             </>
           )}

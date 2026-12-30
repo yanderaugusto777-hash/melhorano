@@ -72,7 +72,12 @@ export interface UserContext {
   profile: Profile | null;
   workspace: Workspace | null;
   license: WorkspaceLicense | null;
+  serverNowOffsetMs: number | null;
+  serverTimeError: boolean;
 }
+
+const SERVER_OFFSET_MAX_AGE_MS = 5 * 60 * 1000;
+let lastValidServerOffset: { offsetMs: number; fetchedAtMs: number } | null = null;
 
 export async function fetchUserContext(): Promise<UserContext | null> {
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
@@ -81,7 +86,7 @@ export async function fetchUserContext(): Promise<UserContext | null> {
   const user = sessionData.session?.user;
   if (!user) return null;
 
-  const [{ data: profile }, { data: members }] = await Promise.all([
+  const [{ data: profile }, { data: members }, { data: serverNowData }] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
     supabase
       .from("workspace_members")
@@ -89,7 +94,22 @@ export async function fetchUserContext(): Promise<UserContext | null> {
       .eq("user_id", user.id)
       .limit(1)
       .maybeSingle(),
+    supabase.rpc("get_server_now"),
   ]);
+
+  const nowMs = Date.now();
+  const serverMs = typeof serverNowData === "string" ? new Date(serverNowData).getTime() : NaN;
+  let serverNowOffsetMs: number | null = null;
+  let serverTimeError = false;
+
+  if (Number.isFinite(serverMs)) {
+    serverNowOffsetMs = serverMs - nowMs;
+    lastValidServerOffset = { offsetMs: serverNowOffsetMs, fetchedAtMs: nowMs };
+  } else if (lastValidServerOffset && nowMs - lastValidServerOffset.fetchedAtMs <= SERVER_OFFSET_MAX_AGE_MS) {
+    serverNowOffsetMs = lastValidServerOffset.offsetMs;
+  } else {
+    serverTimeError = true;
+  }
 
   const workspace = (members?.workspaces as unknown as Workspace) ?? null;
 
@@ -111,5 +131,7 @@ export async function fetchUserContext(): Promise<UserContext | null> {
     profile: (profile as Profile) ?? null,
     workspace,
     license,
+    serverNowOffsetMs,
+    serverTimeError,
   };
 }
