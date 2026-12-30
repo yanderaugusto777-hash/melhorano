@@ -272,7 +272,7 @@ function Dashboard() {
       <div className="app-shell">
         <aside className="sidebar" aria-hidden="true">
           <div className="brand">
-            <img src="/logo-horizontal.svg" alt="Melhorano" className="h-12 w-auto" />
+            <img src="/logo-horizontal.svg" alt="Melhorano" className="w-full max-w-[190px] h-auto" />
           </div>
           <div className="workspace-label">SEU ESPAÇO FINANCEIRO</div>
           <div className="mt-4 space-y-2">

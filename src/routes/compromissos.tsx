@@ -210,7 +210,7 @@ function CompromissosPage() {
           </button>
         </div>
         <Link className="brand" to="/" onClick={() => setMenu(false)}>
-          <img src="/logo-horizontal.svg" alt="Melhorano" className="h-12 w-auto" />
+          <img src="/logo-horizontal.svg" alt="Melhorano" className="w-full max-w-[190px] h-auto" />
         </Link>
         <div className="nav-section">SEU ESPAÇO FINANCEIRO</div>
         <nav aria-label="Navegação principal">
