@@ -22,6 +22,7 @@ import {
   Menu,
   Pencil,
   PiggyBank,
+  Loader2,
   Plus,
   Search,
   Sparkles,
@@ -73,6 +74,9 @@ function Dashboard() {
   const [ready, setReady] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<TransactionRecord | null>(null);
+  const [deletingTx, setDeletingTx] = useState<TransactionRecord | null>(null);
+  const [deleteSaving, setDeleteSaving] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [txSearch, setTxSearch] = useState("");
   const [txKindFilter, setTxKindFilter] = useState<"all" | "income" | "expense">("all");
 
@@ -215,19 +219,41 @@ function Dashboard() {
     }
   }
 
-  async function handleDeleteTransaction(tx: TransactionRecord) {
+  useEffect(() => {
+    if (!deletingTx || deleteSaving) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setDeletingTx(null);
+        setDeleteError(null);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [deletingTx, deleteSaving]);
+
+  function handleDeleteTransaction(tx: TransactionRecord) {
     if (!workspaceId) return;
-    if (!window.confirm(`Excluir o lançamento "${tx.description}"?`)) return;
+    setDeleteError(null);
+    setDeletingTx(tx);
+  }
+
+  async function confirmDeleteTransaction() {
+    if (!workspaceId || !deletingTx || deleteSaving) return;
+    setDeleteSaving(true);
+    setDeleteError(null);
     try {
-      await deleteTransaction(tx.id);
+      await deleteTransaction(deletingTx.id);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] }),
         queryClient.invalidateQueries({ queryKey: ["accounts-summary", workspaceId] }),
       ]);
+      setDeletingTx(null);
     } catch (err) {
-      window.alert(
+      setDeleteError(
         err instanceof Error ? err.message : "Não foi possível excluir o lançamento."
       );
+    } finally {
+      setDeleteSaving(false);
     }
   }
 
@@ -1007,6 +1033,62 @@ function Dashboard() {
                 {txSaving ? "Salvando..." : "Salvar lançamento"}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+      {deletingTx && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4 py-6 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-tx-title"
+          onClick={() => {
+            if (!deleteSaving) {
+              setDeletingTx(null);
+              setDeleteError(null);
+            }
+          }}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[#e3e9e6] bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 id="delete-tx-title" className="text-lg font-bold tracking-tight text-[#143529]">
+              Excluir lançamento?
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-[#5f726a]">
+              O lançamento <strong className="font-semibold text-[#143529]">"{deletingTx.description}"</strong> será
+              excluído permanentemente e os saldos serão recalculados.
+            </p>
+
+            {deleteError && (
+              <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+                {deleteError}
+              </div>
+            )}
+
+            <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={deleteSaving}
+                onClick={() => {
+                  setDeletingTx(null);
+                  setDeleteError(null);
+                }}
+                className="w-full rounded-xl border border-[#d6e0dc] px-4 py-2.5 text-sm font-medium text-[#5f726a] transition hover:bg-[#f6f8f7] hover:text-[#143529] disabled:opacity-60 sm:w-auto"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={deleteSaving}
+                onClick={() => void confirmDeleteTransaction()}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-60 sm:w-auto"
+              >
+                {deleteSaving && <Loader2 size={15} className="animate-spin" />}
+                {deleteSaving ? "Excluindo..." : "Excluir lançamento"}
+              </button>
+            </div>
           </div>
         </div>
       )}
