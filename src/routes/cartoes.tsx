@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   BarChart3,
@@ -109,6 +110,7 @@ function CartoesPage() {
       setCardName("");
       setCardModal(false);
       await queryClient.invalidateQueries({ queryKey: ["cards-summary", workspaceId] });
+      toast.success("Cartão cadastrado com sucesso.");
     } catch (err) {
       setCardError(err instanceof Error ? err.message : "Erro ao cadastrar cartão. Verifique sua licença.");
     } finally {
@@ -142,6 +144,7 @@ function CartoesPage() {
       setPurchaseModal(false);
       await queryClient.invalidateQueries({ queryKey: ["cards-summary", workspaceId] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] });
+      toast.success("Compra registrada com sucesso.");
     } catch (err) {
       setPError(err instanceof Error ? err.message : "Erro ao registrar compra. Verifique sua licença.");
     } finally {
@@ -170,6 +173,7 @@ function CartoesPage() {
       await queryClient.invalidateQueries({ queryKey: ["cards-summary", workspaceId] });
       await queryClient.invalidateQueries({ queryKey: ["accounts-with-balances", workspaceId] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] });
+      toast.success("Fatura paga com sucesso.");
     } catch (err) {
       setPayError(err instanceof Error ? err.message : "Erro ao pagar fatura.");
     } finally {

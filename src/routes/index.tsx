@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
   ArrowDownLeft,
@@ -208,6 +209,7 @@ function Dashboard() {
         queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] }),
         queryClient.invalidateQueries({ queryKey: ["accounts-summary", workspaceId] }),
       ]);
+      toast.success(editingTx ? "Lançamento atualizado com sucesso." : "Lançamento salvo com sucesso.");
     } catch (err) {
       setTxError(
         err instanceof Error
@@ -224,6 +226,7 @@ function Dashboard() {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         setDeletingTx(null);
+      toast.success("Lançamento excluído com sucesso.");
         setDeleteError(null);
       }
     }
@@ -247,7 +250,9 @@ function Dashboard() {
         queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] }),
         queryClient.invalidateQueries({ queryKey: ["accounts-summary", workspaceId] }),
       ]);
+      toast.success(editingTx ? "Lançamento atualizado com sucesso." : "Lançamento salvo com sucesso.");
       setDeletingTx(null);
+      toast.success("Lançamento excluído com sucesso.");
     } catch (err) {
       setDeleteError(
         err instanceof Error ? err.message : "Não foi possível excluir o lançamento."
@@ -1045,6 +1050,7 @@ function Dashboard() {
           onClick={() => {
             if (!deleteSaving) {
               setDeletingTx(null);
+      toast.success("Lançamento excluído com sucesso.");
               setDeleteError(null);
             }
           }}
@@ -1073,6 +1079,7 @@ function Dashboard() {
                 disabled={deleteSaving}
                 onClick={() => {
                   setDeletingTx(null);
+      toast.success("Lançamento excluído com sucesso.");
                   setDeleteError(null);
                 }}
                 className="w-full rounded-xl border border-[#d6e0dc] px-4 py-2.5 text-sm font-medium text-[#5f726a] transition hover:bg-[#f6f8f7] hover:text-[#143529] disabled:opacity-60 sm:w-auto"

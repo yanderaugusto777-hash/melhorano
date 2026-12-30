@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -123,6 +124,7 @@ function ContasPage() {
       setAccountModal(false);
       await queryClient.invalidateQueries({ queryKey: ["accounts-with-balances", workspaceId] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] });
+      toast.success("Conta criada com sucesso.");
     } catch (err) {
       setAccError(err instanceof Error ? err.message : "Erro ao criar conta. Verifique sua licença.");
     } finally {
@@ -163,6 +165,7 @@ function ContasPage() {
       setTransferModal(false);
       await queryClient.invalidateQueries({ queryKey: ["accounts-with-balances", workspaceId] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] });
+      toast.success("Transferência realizada com sucesso.");
     } catch (err) {
       setTrError(err instanceof Error ? err.message : "Erro ao transferir. Verifique sua licença.");
     } finally {
