@@ -7,6 +7,7 @@ import {
   ArrowLeftRight,
   BarChart3,
   Building2,
+  CreditCard,
   Landmark,
   LayoutDashboard,
   Leaf,
@@ -202,6 +203,9 @@ function ContasPage() {
           <Link to="/contas" className="nav-item active" onClick={() => setMenu(false)}>
             <Wallet size={19} /> Contas e carteiras
             <span className="active-dot" />
+          </Link>
+          <Link to="/cartoes" className="nav-item" onClick={() => setMenu(false)}>
+            <CreditCard size={19} /> Cartões e parcelas
           </Link>
         </nav>
         <div className="sidebar-bottom">
