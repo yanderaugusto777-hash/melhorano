@@ -128,19 +128,17 @@ function Dashboard() {
 
   const display = (cents: number) => (visible ? formatBRL(cents) : "R$ •••••");
 
-  const chartData = useMemo(() => {
-    if (!snapshot?.transactions.length) return [];
-    const byDay = new Map<string, { day: string; income: number; expense: number }>();
-    for (const tx of snapshot.transactions) {
-      if (tx.status === "canceled") continue;
-      const day = tx.competence_date.slice(8, 10);
-      const entry = byDay.get(day) ?? { day, income: 0, expense: 0 };
-      if (tx.kind === "income") entry.income += tx.amount_cents / 100;
-      else entry.expense += tx.amount_cents / 100;
-      byDay.set(day, entry);
-    }
-    return Array.from(byDay.values()).sort((a, b) => a.day.localeCompare(b.day)).slice(-7);
-  }, [snapshot?.transactions]);
+  const last7Days = snapshot?.last7Days ?? {
+    days: [],
+    incomeCents: 0,
+    expenseCents: 0,
+    netCents: 0,
+    hasActivity: false,
+  };
+  const chartData = useMemo(
+    () => (last7Days.hasActivity ? last7Days.days : []),
+    [last7Days.hasActivity, last7Days.days]
+  );
 
   function openCreateModal() {
     setEditingTx(null);
@@ -366,6 +364,13 @@ function Dashboard() {
     savingsRatePercent: 0,
   };
   const totalBalanceCents = snapshot?.totalBalanceCents ?? 0;
+  const balanceBreakdown = snapshot?.balanceBreakdown ?? {
+    generalBalanceCents: 0,
+    liquidAccountsCents: 0,
+    investmentAccountsCents: 0,
+    unlinkedPaidNetCents: 0,
+    hasBreakdownDifference: false,
+  };
   const upcomingPayments = snapshot?.upcomingPayments ?? [];
   const upcomingTotalCents = upcomingPayments.reduce((acc, p) => acc + p.amount_cents, 0);
   const primaryGoal = snapshot?.goals[0] ?? null;
@@ -514,7 +519,7 @@ function Dashboard() {
               <div className="summary-grid">
                 <section
                   className="balance-card"
-                  aria-label="Saldo disponível"
+                  aria-label="Saldo geral"
                   style={
                     totalBalanceCents < 0
                       ? { background: "linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%)" }
@@ -523,7 +528,7 @@ function Dashboard() {
                 >
                   <div className="balance-top">
                     <span>
-                      <Wallet size={17} /> Saldo disponível
+                      <Wallet size={17} /> Saldo geral
                     </span>
                     <button
                       className="balance-eye"
@@ -537,6 +542,17 @@ function Dashboard() {
                     {display(totalBalanceCents)}
                     <span>BRL</span>
                   </div>
+                  {balanceBreakdown.hasBreakdownDifference && (
+                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-white/80">
+                      <span>Em contas e carteiras: {display(balanceBreakdown.liquidAccountsCents)}</span>
+                      {balanceBreakdown.unlinkedPaidNetCents !== 0 && (
+                        <span>Sem conta vinculada: {display(balanceBreakdown.unlinkedPaidNetCents)}</span>
+                      )}
+                      {balanceBreakdown.investmentAccountsCents !== 0 && (
+                        <span>Investimentos: {display(balanceBreakdown.investmentAccountsCents)}</span>
+                      )}
+                    </div>
+                  )}
                   <div className="balance-bottom">
                     <span className="balance-trend">
                       {totalBalanceCents < 0 ? <ArrowDownRight size={15} /> : <ArrowUpRight size={15} />}{" "}
@@ -704,15 +720,15 @@ function Dashboard() {
                     <strong
                       style={{
                         color:
-                          summary.savingsCents < 0
+                          last7Days.netCents < 0
                             ? "#dc2626"
-                            : summary.savingsCents === 0
+                            : last7Days.netCents === 0
                               ? "#5f726a"
                               : undefined,
                       }}
                     >
-                      {display(summary.savingsCents)}{" "}
-                      {summary.savingsCents < 0 ? <ArrowDownRight size={16} /> : <ArrowUpRight size={16} />}
+                      {display(last7Days.netCents)}{" "}
+                      {last7Days.netCents < 0 ? <ArrowDownRight size={16} /> : <ArrowUpRight size={16} />}
                     </strong>
                   </div>
                 </div>
@@ -803,10 +819,19 @@ function Dashboard() {
                 <div className="chart-insight">
                   <span>
                     <Sparkles size={16} />
-                    <strong>{summary.savingsCents >= 0 ? "Balanço positivo." : "Atenção ao mês."}</strong>{" "}
-                    {summary.savingsCents >= 0
-                      ? "Suas receitas superam ou igualam as despesas neste mês."
-                      : "Suas despesas superam as receitas neste mês."}
+                    {!last7Days.hasActivity ? (
+                      <>
+                        <strong>Nenhuma movimentação nos últimos 7 dias.</strong>{" "}
+                        Quando houver entradas ou saídas nesse intervalo, o resumo aparecerá aqui.
+                      </>
+                    ) : (
+                      <>
+                        <strong>{last7Days.netCents >= 0 ? "Balanço positivo nos últimos 7 dias." : "Atenção aos últimos 7 dias."}</strong>{" "}
+                        {last7Days.netCents >= 0
+                          ? "Suas entradas superam ou igualam as saídas nesse intervalo."
+                          : "Suas saídas superam as entradas nesse intervalo."}
+                      </>
+                    )}
                   </span>
                   <span className="insight-pill">
                     Dados reais <Check size={12} />

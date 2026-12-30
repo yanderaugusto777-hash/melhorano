@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   addMonthsClamped,
   calculateAccountBalance,
+  calculateGeneralBalanceBreakdown,
+  calculateLast7DaysWindow,
   calculateMonthlyGoalEstimate,
   calculateMonthlySummary,
   calculateProgressPercent,
@@ -261,5 +263,76 @@ describe("Motor financeiro (centavos)", () => {
       thisMonthCents: 17000,
       totalRemainingCents: 37000,
     });
+  });
+});
+
+describe("calculateGeneralBalanceBreakdown", () => {
+  it("reconcilia contas líquidas, investimentos, transferências, cartão e lançamentos sem conta", () => {
+    const res = calculateGeneralBalanceBreakdown({
+      accounts: [
+        { id: "a1", type: "checking", initial_balance_cents: 100000 },
+        { id: "a2", type: "wallet", initial_balance_cents: 0 },
+        { id: "inv1", type: "investment", initial_balance_cents: 50000 },
+      ],
+      paidTransactions: [
+        { kind: "income", amount_cents: 50000, account_id: "a1", credit_card_id: null },
+        { kind: "expense", amount_cents: 12000, account_id: "a1", credit_card_id: null },
+        { kind: "expense", amount_cents: 10000, account_id: "a2", credit_card_id: null },
+        { kind: "expense", amount_cents: 10000, account_id: null, credit_card_id: "card1" },
+        { kind: "income", amount_cents: 150000, account_id: null, credit_card_id: null },
+        { kind: "expense", amount_cents: 27000, account_id: null, credit_card_id: null },
+      ],
+      transfers: [
+        { from_account_id: "a1", to_account_id: "a2", amount_cents: 40000 },
+      ],
+    });
+
+    expect(res.liquidAccountsCents).toBe(128000);
+    expect(res.investmentAccountsCents).toBe(50000);
+    expect(res.unlinkedPaidNetCents).toBe(123000);
+    expect(res.generalBalanceCents).toBe(301000);
+    expect(res.hasBreakdownDifference).toBe(true);
+  });
+
+  it("não sinaliza diferença quando tudo está em contas líquidas", () => {
+    const res = calculateGeneralBalanceBreakdown({
+      accounts: [{ id: "a1", type: "checking", initial_balance_cents: 10000 }],
+      paidTransactions: [{ kind: "income", amount_cents: 5000, account_id: "a1", credit_card_id: null }],
+      transfers: [],
+    });
+
+    expect(res.liquidAccountsCents).toBe(15000);
+    expect(res.generalBalanceCents).toBe(15000);
+    expect(res.hasBreakdownDifference).toBe(false);
+  });
+});
+
+describe("calculateLast7DaysWindow", () => {
+  it("retorna 7 dias exatos na virada de ano e calcula somente o período", () => {
+    const ref = new Date(2027, 0, 2);
+    const res = calculateLast7DaysWindow(
+      [
+        { kind: "income", amount_cents: 100000, status: "paid", competence_date: "2026-12-20" },
+        { kind: "income", amount_cents: 20000, status: "paid", competence_date: "2026-12-27" },
+        { kind: "expense", amount_cents: 5000, status: "paid", competence_date: "2027-01-01" },
+        { kind: "expense", amount_cents: 99999, status: "canceled", competence_date: "2027-01-02" },
+      ],
+      ref
+    );
+
+    expect(res.days).toHaveLength(7);
+    expect(res.days[0]?.dateISO).toBe("2026-12-27");
+    expect(res.days[6]?.dateISO).toBe("2027-01-02");
+    expect(res.incomeCents).toBe(20000);
+    expect(res.expenseCents).toBe(5000);
+    expect(res.netCents).toBe(15000);
+    expect(res.hasActivity).toBe(true);
+  });
+
+  it("retorna hasActivity false quando não há movimentações", () => {
+    const res = calculateLast7DaysWindow([], new Date(2026, 11, 30));
+    expect(res.days).toHaveLength(7);
+    expect(res.netCents).toBe(0);
+    expect(res.hasActivity).toBe(false);
   });
 });

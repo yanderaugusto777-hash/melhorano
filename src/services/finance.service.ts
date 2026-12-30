@@ -1,5 +1,12 @@
 import { supabase } from "@/lib/supabase/client";
-import { calculateMonthlySummary, type MonthlySummary } from "@/domain/finance";
+import {
+  calculateGeneralBalanceBreakdown,
+  calculateLast7DaysWindow,
+  calculateMonthlySummary,
+  type GeneralBalanceBreakdown,
+  type Last7DaysSummary,
+  type MonthlySummary,
+} from "@/domain/finance";
 
 export interface AccountRecord {
   id: string;
@@ -43,6 +50,8 @@ export interface DashboardSnapshot {
   goals: GoalRecord[];
   summary: MonthlySummary;
   totalBalanceCents: number;
+  balanceBreakdown: GeneralBalanceBreakdown;
+  last7Days: Last7DaysSummary;
 }
 
 function monthRange(year: number, monthIndex0: number): { start: string; end: string } {
@@ -61,7 +70,12 @@ export async function fetchDashboardSnapshot(
 ): Promise<DashboardSnapshot> {
   const { start, end } = monthRange(year, monthIndex0);
 
-  const [accountsRes, txRes, allPaidRes, upcomingRes, goalsRes] = await Promise.all([
+  const now = new Date();
+  const sevenDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+  const sevenDaysStart = `${sevenDaysAgo.getFullYear()}-${String(sevenDaysAgo.getMonth() + 1).padStart(2, "0")}-${String(sevenDaysAgo.getDate()).padStart(2, "0")}`;
+  const sevenDaysEnd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  const [accountsRes, txRes, allPaidRes, transfersRes, last7Res, upcomingRes, goalsRes] = await Promise.all([
     supabase.from("accounts").select("*").eq("workspace_id", workspaceId).eq("is_active", true),
     supabase
       .from("transactions")
@@ -76,6 +90,16 @@ export async function fetchDashboardSnapshot(
       .eq("workspace_id", workspaceId)
       .eq("status", "paid"),
     supabase
+      .from("account_transfers")
+      .select("from_account_id, to_account_id, amount_cents")
+      .eq("workspace_id", workspaceId),
+    supabase
+      .from("transactions")
+      .select("kind, amount_cents, status, competence_date")
+      .eq("workspace_id", workspaceId)
+      .gte("competence_date", sevenDaysStart)
+      .lte("competence_date", sevenDaysEnd),
+    supabase
       .from("transactions")
       .select("*")
       .eq("workspace_id", workspaceId)
@@ -89,6 +113,8 @@ export async function fetchDashboardSnapshot(
   if (accountsRes.error) throw accountsRes.error;
   if (txRes.error) throw txRes.error;
   if (allPaidRes.error) throw allPaidRes.error;
+  if (transfersRes.error) throw transfersRes.error;
+  if (last7Res.error) throw last7Res.error;
   if (upcomingRes.error) throw upcomingRes.error;
   if (goalsRes.error) throw goalsRes.error;
 
@@ -100,14 +126,27 @@ export async function fetchDashboardSnapshot(
     account_id: string | null;
     credit_card_id: string | null;
   }>;
+  const transfers = (transfersRes.data ?? []) as Array<{
+    from_account_id: string;
+    to_account_id: string;
+    amount_cents: number;
+  }>;
+  const last7Transactions = (last7Res.data ?? []) as Array<{
+    kind: "income" | "expense";
+    amount_cents: number;
+    status: "pending" | "paid" | "overdue" | "canceled";
+    competence_date: string;
+  }>;
   const upcomingPayments = (upcomingRes.data ?? []) as TransactionRecord[];
   const goals = (goalsRes.data ?? []) as GoalRecord[];
 
   const summary = calculateMonthlySummary(transactions);
-  const initialSum = accounts.reduce((acc, a) => acc + a.initial_balance_cents, 0);
-  const paidNet = allPaid
-    .filter((t) => Boolean(t.account_id) || !t.credit_card_id)
-    .reduce((acc, t) => acc + (t.kind === "income" ? t.amount_cents : -t.amount_cents), 0);
+  const balanceBreakdown = calculateGeneralBalanceBreakdown({
+    accounts,
+    paidTransactions: allPaid,
+    transfers,
+  });
+  const last7Days = calculateLast7DaysWindow(last7Transactions, now);
 
   return {
     accounts,
@@ -115,7 +154,9 @@ export async function fetchDashboardSnapshot(
     upcomingPayments,
     goals,
     summary,
-    totalBalanceCents: initialSum + paidNet,
+    totalBalanceCents: balanceBreakdown.generalBalanceCents,
+    balanceBreakdown,
+    last7Days,
   };
 }
 

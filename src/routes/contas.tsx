@@ -310,7 +310,7 @@ function ContasPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="card p-5">
-              <span className="text-xs text-[#5f726a]">Saldo disponível (contas e carteiras)</span>
+              <span className="text-xs text-[#5f726a]">Saldo em contas e carteiras</span>
               <strong className={`mt-1 block text-xl font-bold ${availableLiquidCents < 0 ? "text-red-600" : "text-[#143529]"}`}>
                 {formatBRL(availableLiquidCents)}
               </strong>

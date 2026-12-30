@@ -230,7 +230,7 @@ function MetasPage() {
     <div className="app-shell">
       {menu && <button className="sidebar-overlay" aria-label="Fechar navegação" onClick={() => setMenu(false)} />}
       <aside className={`sidebar ${menu ? "is-open" : ""}`}>
-        <div className="mobile-drawer-head">
+        <div className="mobile-drawer-head md:hidden">
           <span className="eyebrow">Navegação</span>
           <button type="button" className="menu-close" aria-label="Fechar navegação" onClick={() => setMenu(false)}>
             <X size={20} />

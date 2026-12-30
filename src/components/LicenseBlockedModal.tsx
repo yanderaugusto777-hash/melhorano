@@ -52,7 +52,7 @@ export function LicenseBlockedModal() {
       ? "O período de 12 meses da sua licença anual terminou. Seus dados históricos continuam preservados com segurança."
       : isServerTimeError
         ? "Não foi possível confirmar o horário do servidor no momento. Estamos tentando novamente automaticamente — seu acesso será liberado assim que a conexão estabilizar."
-        : "Se você acabou de concluir sua compra, aguarde alguns instantes enquanto confirmamos seu pagamento. Esta tela será liberada automaticamente assim que sua licença for ativada.";
+        : "Se você acabou de concluir sua compra, aguarde alguns instantes enquanto confirmamos seu pagamento. É necessário entrar com o mesmo e-mail utilizado na compra na Cakto — se entrou com outro e-mail, saia abaixo e acesse com o e-mail correto.";
 
   return (
     <div

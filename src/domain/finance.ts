@@ -99,6 +99,171 @@ export function calculateAccountBalance(params: {
   );
 }
 
+export interface GeneralBalanceBreakdown {
+  generalBalanceCents: number;
+  liquidAccountsCents: number;
+  investmentAccountsCents: number;
+  unlinkedPaidNetCents: number;
+  hasBreakdownDifference: boolean;
+}
+
+/**
+ * Reconcilia o Saldo Geral do usuário:
+ * - liquidAccountsCents: soma dos saldos atuais das contas ativas líquidas (type !== "investment").
+ * - investmentAccountsCents: soma dos saldos atuais das contas ativas de investimento.
+ * - unlinkedPaidNetCents: resultado líquido de lançamentos pagos sem conta e sem cartão vinculados.
+ * Compras no cartão (credit_card_id != null e account_id == null) não entram aqui para evitar duplicidade
+ * com o pagamento da fatura (que já debita a conta). Transferências entre contas líquidas se anulam no agregado.
+ */
+export function calculateGeneralBalanceBreakdown(params: {
+  accounts: Array<{ id: string; type?: string; initial_balance_cents: number }>;
+  paidTransactions: Array<{
+    kind: "income" | "expense";
+    amount_cents: number;
+    account_id: string | null;
+    credit_card_id: string | null;
+  }>;
+  transfers: Array<{
+    from_account_id: string;
+    to_account_id: string;
+    amount_cents: number;
+  }>;
+}): GeneralBalanceBreakdown {
+  const accountBalances = new Map<string, number>();
+  for (const acc of params.accounts) {
+    accountBalances.set(acc.id, acc.initial_balance_cents);
+  }
+
+  let unlinkedPaidNetCents = 0;
+
+  for (const tx of params.paidTransactions) {
+    const delta = tx.kind === "income" ? tx.amount_cents : -tx.amount_cents;
+    if (tx.account_id) {
+      if (accountBalances.has(tx.account_id)) {
+        accountBalances.set(tx.account_id, (accountBalances.get(tx.account_id) ?? 0) + delta);
+      }
+    } else if (!tx.credit_card_id) {
+      unlinkedPaidNetCents += delta;
+    }
+  }
+
+  for (const tr of params.transfers) {
+    if (accountBalances.has(tr.from_account_id)) {
+      accountBalances.set(tr.from_account_id, (accountBalances.get(tr.from_account_id) ?? 0) - tr.amount_cents);
+    }
+    if (accountBalances.has(tr.to_account_id)) {
+      accountBalances.set(tr.to_account_id, (accountBalances.get(tr.to_account_id) ?? 0) + tr.amount_cents);
+    }
+  }
+
+  let liquidAccountsCents = 0;
+  let investmentAccountsCents = 0;
+
+  for (const acc of params.accounts) {
+    const bal = accountBalances.get(acc.id) ?? acc.initial_balance_cents;
+    if (acc.type === "investment") {
+      investmentAccountsCents += bal;
+    } else {
+      liquidAccountsCents += bal;
+    }
+  }
+
+  const generalBalanceCents = liquidAccountsCents + investmentAccountsCents + unlinkedPaidNetCents;
+  const hasBreakdownDifference =
+    generalBalanceCents !== liquidAccountsCents ||
+    unlinkedPaidNetCents !== 0 ||
+    investmentAccountsCents !== 0;
+
+  return {
+    generalBalanceCents,
+    liquidAccountsCents,
+    investmentAccountsCents,
+    unlinkedPaidNetCents,
+    hasBreakdownDifference,
+  };
+}
+
+export interface Last7DaysDay {
+  dateISO: string;
+  day: string;
+  income: number;
+  expense: number;
+}
+
+export interface Last7DaysSummary {
+  days: Last7DaysDay[];
+  incomeCents: number;
+  expenseCents: number;
+  netCents: number;
+  hasActivity: boolean;
+}
+
+function toLocalISODate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+/**
+ * Calcula exatamente os últimos 7 dias (hoje e os 6 dias anteriores) em horário local,
+ * retornando série diária e totais exclusivos desse intervalo.
+ */
+export function calculateLast7DaysWindow(
+  transactions: Array<{
+    kind: "income" | "expense";
+    amount_cents: number;
+    status: "pending" | "paid" | "overdue" | "canceled";
+    competence_date: string;
+  }>,
+  referenceDate = new Date()
+): Last7DaysSummary {
+  const base = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
+  const dateKeys: string[] = [];
+  const byDate = new Map<string, { incomeCents: number; expenseCents: number }>();
+
+  for (let offset = 6; offset >= 0; offset--) {
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - offset);
+    const iso = toLocalISODate(d);
+    dateKeys.push(iso);
+    byDate.set(iso, { incomeCents: 0, expenseCents: 0 });
+  }
+
+  let incomeCents = 0;
+  let expenseCents = 0;
+
+  for (const tx of transactions) {
+    if (tx.status === "canceled") continue;
+    const bucket = byDate.get(tx.competence_date);
+    if (!bucket) continue;
+    if (tx.kind === "income") {
+      bucket.incomeCents += tx.amount_cents;
+      incomeCents += tx.amount_cents;
+    } else {
+      bucket.expenseCents += tx.amount_cents;
+      expenseCents += tx.amount_cents;
+    }
+  }
+
+  const days: Last7DaysDay[] = dateKeys.map((dateISO) => {
+    const b = byDate.get(dateISO)!;
+    return {
+      dateISO,
+      day: `${dateISO.slice(8, 10)}/${dateISO.slice(5, 7)}`,
+      income: b.incomeCents / 100,
+      expense: b.expenseCents / 100,
+    };
+  });
+
+  return {
+    days,
+    incomeCents,
+    expenseCents,
+    netCents: incomeCents - expenseCents,
+    hasActivity: incomeCents > 0 || expenseCents > 0,
+  };
+}
+
 export function calculateProgressPercent(currentCents: number, targetCents: number): number {
   if (targetCents <= 0) return 0;
   return Math.min(100, Math.max(0, Math.round((currentCents / targetCents) * 100)));
