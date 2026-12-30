@@ -13,6 +13,7 @@ export function LicenseBlockedModal() {
     queryKey: ["user-context"],
     queryFn: fetchUserContext,
     retry: false,
+    refetchIntervalInBackground: true,
     refetchInterval: (query) => {
       const ctx = query.state.data;
       if (!ctx || isLicenseActive(ctx.license)) return false;

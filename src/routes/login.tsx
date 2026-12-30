@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 import { Leaf, Loader2 } from "lucide-react";
@@ -25,6 +26,7 @@ type AuthMode = "login" | "signup" | "reset" | "set_password" | "onboarding_emai
 
 function LoginPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const searchParams = Route.useSearch();
   const purchaseApproved = searchParams.compra === "aprovada";
   const [mode, setMode] = useState<AuthMode>(purchaseApproved ? "onboarding_email" : "login");
@@ -93,12 +95,11 @@ function LoginPage() {
           return;
         }
         const res = await signUpWithEmail(email, password, email.split("@")[0] || "Cliente");
-        if (res.session) {
-          await navigate({ to: "/" });
-        } else {
+        if (!res.session) {
           await signInWithEmail(email, password);
-          await navigate({ to: "/" });
         }
+        await queryClient.invalidateQueries({ queryKey: ["user-context"] });
+        await navigate({ to: "/" });
       } else if (mode === "set_password") {
         const validationError = validatePasswordSetup(password, confirmPassword);
         if (validationError) {
