@@ -9,7 +9,7 @@ const CHECKOUT_URL = "https://pay.cakto.com.br/3f7qjvq_1582794?sck=pagina-de-ven
 export function LicenseBlockedModal() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  const { data: userContext, isLoading } = useQuery({
+  const { data: userContext, isLoading, isFetching } = useQuery({
     queryKey: ["user-context"],
     queryFn: fetchUserContext,
     retry: false,
@@ -19,6 +19,17 @@ export function LicenseBlockedModal() {
       if (!ctx || isLicenseActive(ctx.license)) return false;
       return 4000;
     },
+  });
+
+  console.debug("[LicenseBlockedModal]", {
+    pathname,
+    isLoading,
+    isFetching,
+    workspaceId: userContext?.workspace?.id ?? null,
+    licenseStatus: userContext?.license?.status ?? null,
+    validFrom: userContext?.license?.valid_from ?? null,
+    validUntil: userContext?.license?.valid_until ?? null,
+    isActive: isLicenseActive(userContext?.license ?? null),
   });
 
   if (pathname === "/login" || isLoading || !userContext) {
