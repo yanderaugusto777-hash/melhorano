@@ -1,6 +1,5 @@
 import { supabase } from "@/lib/supabase/client";
 import {
-  calculateGeneralBalanceBreakdown,
   calculateLast7DaysWindow,
   calculateMonthlySummary,
   type GeneralBalanceBreakdown,
@@ -75,7 +74,7 @@ export async function fetchDashboardSnapshot(
   const sevenDaysStart = `${sevenDaysAgo.getFullYear()}-${String(sevenDaysAgo.getMonth() + 1).padStart(2, "0")}-${String(sevenDaysAgo.getDate()).padStart(2, "0")}`;
   const sevenDaysEnd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
-  const [accountsRes, txRes, allPaidRes, transfersRes, last7Res, upcomingRes, goalsRes] = await Promise.all([
+  const [accountsRes, txRes, balanceRes, last7Res, upcomingRes, goalsRes] = await Promise.all([
     supabase
       .from("accounts")
       .select("id, workspace_id, name, type, institution, initial_balance_cents, is_active")
@@ -88,15 +87,7 @@ export async function fetchDashboardSnapshot(
       .gte("competence_date", start)
       .lte("competence_date", end)
       .order("competence_date", { ascending: false }),
-    supabase
-      .from("transactions")
-      .select("kind, amount_cents, account_id, credit_card_id")
-      .eq("workspace_id", workspaceId)
-      .eq("status", "paid"),
-    supabase
-      .from("transfers")
-      .select("from_account_id, to_account_id, amount_cents")
-      .eq("workspace_id", workspaceId),
+    supabase.rpc("get_workspace_balance_breakdown", { p_workspace_id: workspaceId }),
     supabase
       .from("transactions")
       .select("kind, amount_cents, status, competence_date")
@@ -120,25 +111,20 @@ export async function fetchDashboardSnapshot(
 
   if (accountsRes.error) throw accountsRes.error;
   if (txRes.error) throw txRes.error;
-  if (allPaidRes.error) throw allPaidRes.error;
-  if (transfersRes.error) throw transfersRes.error;
+  if (balanceRes.error) throw balanceRes.error;
   if (last7Res.error) throw last7Res.error;
   if (upcomingRes.error) throw upcomingRes.error;
   if (goalsRes.error) throw goalsRes.error;
 
   const accounts = (accountsRes.data ?? []) as AccountRecord[];
   const transactions = (txRes.data ?? []) as TransactionRecord[];
-  const allPaid = (allPaidRes.data ?? []) as Array<{
-    kind: "income" | "expense";
-    amount_cents: number;
-    account_id: string | null;
-    credit_card_id: string | null;
-  }>;
-  const transfers = (transfersRes.data ?? []) as Array<{
-    from_account_id: string;
-    to_account_id: string;
-    amount_cents: number;
-  }>;
+  const balanceRow = (Array.isArray(balanceRes.data) ? balanceRes.data[0] : balanceRes.data) as
+    | {
+        liquid_accounts_cents?: number | string | null;
+        investment_accounts_cents?: number | string | null;
+        unlinked_paid_net_cents?: number | string | null;
+      }
+    | undefined;
   const last7Transactions = (last7Res.data ?? []) as Array<{
     kind: "income" | "expense";
     amount_cents: number;
@@ -149,11 +135,20 @@ export async function fetchDashboardSnapshot(
   const goals = (goalsRes.data ?? []) as GoalRecord[];
 
   const summary = calculateMonthlySummary(transactions);
-  const balanceBreakdown = calculateGeneralBalanceBreakdown({
-    accounts,
-    paidTransactions: allPaid,
-    transfers,
-  });
+  const liquidAccountsCents = Number(balanceRow?.liquid_accounts_cents ?? 0);
+  const investmentAccountsCents = Number(balanceRow?.investment_accounts_cents ?? 0);
+  const unlinkedPaidNetCents = Number(balanceRow?.unlinked_paid_net_cents ?? 0);
+  const generalBalanceCents = liquidAccountsCents + investmentAccountsCents + unlinkedPaidNetCents;
+  const balanceBreakdown: GeneralBalanceBreakdown = {
+    generalBalanceCents,
+    liquidAccountsCents,
+    investmentAccountsCents,
+    unlinkedPaidNetCents,
+    hasBreakdownDifference:
+      generalBalanceCents !== liquidAccountsCents ||
+      unlinkedPaidNetCents !== 0 ||
+      investmentAccountsCents !== 0,
+  };
   const last7Days = calculateLast7DaysWindow(last7Transactions, now);
 
   return {
