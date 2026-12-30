@@ -60,6 +60,9 @@ function CompromissosPage() {
   const [payError, setPayError] = useState<string | null>(null);
   const [paySaving, setPaySaving] = useState(false);
 
+  const [cancelTarget, setCancelTarget] = useState<{ id: string; description: string } | null>(null);
+  const [cancelSaving, setCancelSaving] = useState(false);
+
   const { data: userContext, isLoading: authLoading } = useQuery({
     queryKey: ["user-context"],
     queryFn: fetchUserContext,
@@ -136,7 +139,13 @@ function CompromissosPage() {
       await queryClient.invalidateQueries({ queryKey: ["commitments-data", workspaceId] });
       toast.success("Compromisso cadastrado com sucesso.");
     } catch (err) {
-      setCError(err instanceof Error ? err.message : "Erro ao cadastrar compromisso.");
+      const msg =
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "message" in err && typeof (err as { message: unknown }).message === "string"
+            ? (err as { message: string }).message
+            : "Erro ao cadastrar compromisso.";
+      setCError(msg);
     } finally {
       setCSaving(false);
     }
@@ -165,17 +174,36 @@ function CompromissosPage() {
       ]);
       toast.success("Pagamento registrado com sucesso.");
     } catch (err) {
-      setPayError(err instanceof Error ? err.message : "Erro ao registrar pagamento.");
+      const msg =
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "message" in err && typeof (err as { message: unknown }).message === "string"
+            ? (err as { message: string }).message
+            : "Erro ao registrar pagamento.";
+      setPayError(msg);
     } finally {
       setPaySaving(false);
     }
   }
 
+  useEffect(() => {
+    if ((!modalOpen && !payOcc && !cancelTarget) || cSaving || paySaving || cancelSaving) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setModalOpen(false);
+        setPayOcc(null);
+        setCancelTarget(null);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [modalOpen, payOcc, cancelTarget, cSaving, paySaving, cancelSaving]);
+
   return (
     <div className="app-shell">
       {menu && <button className="sidebar-overlay" aria-label="Fechar navegação" onClick={() => setMenu(false)} />}
       <aside className={`sidebar ${menu ? "is-open" : ""}`}>
-        <div className="mobile-drawer-head">
+        <div className="mobile-drawer-head md:hidden">
           <span className="eyebrow">Navegação</span>
           <button type="button" className="menu-close" aria-label="Fechar navegação" onClick={() => setMenu(false)}>
             <X size={20} />
@@ -321,19 +349,15 @@ function CompromissosPage() {
                                 setPayAccountId(comm?.account_id ?? activeAccounts[0]?.id ?? "");
                                 setPayOcc({ occ, title: comm?.description ?? "Compromisso" });
                               }}
-                              className="rounded-lg bg-[#143529] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1d4a3a]"
+                              className="inline-flex min-h-[44px] items-center rounded-lg bg-[#143529] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1d4a3a] sm:min-h-0"
                             >
                               Pagar
                             </button>
                             {comm && (
                               <button
                                 type="button"
-                                onClick={async () => {
-                                  await cancelCommitment(comm.id);
-                                  await queryClient.invalidateQueries({ queryKey: ["commitments-data", workspaceId] });
-                                  toast.success("Compromisso cancelado.");
-                                }}
-                                className="rounded-lg border border-[#d6e0dc] px-2.5 py-1.5 text-xs text-[#5f726a] hover:text-red-600"
+                                onClick={() => setCancelTarget({ id: comm.id, description: comm.description })}
+                                className="inline-flex min-h-[44px] items-center rounded-lg border border-[#d6e0dc] px-3 py-1.5 text-xs text-[#5f726a] hover:text-red-600 sm:min-h-0"
                               >
                                 Cancelar
                               </button>
@@ -402,6 +426,9 @@ function CompromissosPage() {
 
       {modalOpen && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="new-commitment-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
           onClick={() => {
             if (!cSaving) setModalOpen(false);
@@ -409,8 +436,8 @@ function CompromissosPage() {
         >
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#143529]">Novo compromisso</h2>
-              <button type="button" onClick={() => setModalOpen(false)}>
+              <h2 id="new-commitment-title" className="text-lg font-bold text-[#143529]">Novo compromisso</h2>
+              <button type="button" aria-label="Fechar modal" onClick={() => setModalOpen(false)}>
                 <X size={20} />
               </button>
             </div>
@@ -503,6 +530,9 @@ function CompromissosPage() {
 
       {payOcc && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pay-commitment-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
           onClick={() => {
             if (!paySaving) setPayOcc(null);
@@ -510,8 +540,8 @@ function CompromissosPage() {
         >
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#143529]">Registrar pagamento</h2>
-              <button type="button" onClick={() => setPayOcc(null)}>
+              <h2 id="pay-commitment-title" className="text-lg font-bold text-[#143529]">Registrar pagamento</h2>
+              <button type="button" aria-label="Fechar modal" onClick={() => setPayOcc(null)}>
                 <X size={20} />
               </button>
             </div>
@@ -555,6 +585,60 @@ function CompromissosPage() {
                 {paySaving ? "Registrando..." : "Confirmar pagamento"}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {cancelTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cancel-commitment-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          onClick={() => {
+            if (!cancelSaving) setCancelTarget(null);
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between">
+              <h2 id="cancel-commitment-title" className="text-lg font-bold text-[#143529]">Cancelar compromisso?</h2>
+              <button type="button" aria-label="Fechar modal" onClick={() => !cancelSaving && setCancelTarget(null)}>
+                <X size={20} />
+              </button>
+            </div>
+            <p className="mt-2 text-sm text-[#5f726a]">
+              As ocorrências futuras pendentes de <strong className="text-[#143529]">"{cancelTarget.description}"</strong> serão
+              canceladas. Pagamentos já realizados permanecem preservados no histórico.
+            </p>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={cancelSaving}
+                onClick={() => setCancelTarget(null)}
+                className="min-h-[44px] rounded-xl border border-[#d6e0dc] px-4 py-2 text-sm font-medium text-[#5f726a] hover:text-[#143529] disabled:opacity-60 sm:min-h-0"
+              >
+                Voltar
+              </button>
+              <button
+                type="button"
+                disabled={cancelSaving}
+                onClick={async () => {
+                  if (cancelSaving) return;
+                  setCancelSaving(true);
+                  try {
+                    await cancelCommitment(cancelTarget.id);
+                    await queryClient.invalidateQueries({ queryKey: ["commitments-data", workspaceId] });
+                    toast.success("Compromisso cancelado.");
+                    setCancelTarget(null);
+                  } finally {
+                    setCancelSaving(false);
+                  }
+                }}
+                className="min-h-[44px] rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60 sm:min-h-0"
+              >
+                {cancelSaving ? "Cancelando..." : "Confirmar cancelamento"}
+              </button>
+            </div>
           </div>
         </div>
       )}
