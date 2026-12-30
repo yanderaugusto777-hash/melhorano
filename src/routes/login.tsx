@@ -96,8 +96,8 @@ function LoginPage() {
         if (res.session) {
           await navigate({ to: "/" });
         } else {
-          setMessage("Conta criada! Agora faça login com seu e-mail e senha.");
-          setMode("login");
+          await signInWithEmail(email, password);
+          await navigate({ to: "/" });
         }
       } else if (mode === "set_password") {
         const validationError = validatePasswordSetup(password, confirmPassword);
