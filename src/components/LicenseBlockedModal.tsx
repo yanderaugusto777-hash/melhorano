@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
-import { AlertTriangle, ExternalLink, Lock, LogOut } from "lucide-react";
+import { AlertTriangle, ExternalLink, Loader2, Lock, LogOut } from "lucide-react";
 import { fetchUserContext, signOut } from "@/services/auth.service";
 import { isLicenseActive } from "@/types/database";
 
@@ -13,6 +13,11 @@ export function LicenseBlockedModal() {
     queryKey: ["user-context"],
     queryFn: fetchUserContext,
     retry: false,
+    refetchInterval: (query) => {
+      const ctx = query.state.data;
+      if (!ctx || isLicenseActive(ctx.license)) return false;
+      return 4000;
+    },
   });
 
   if (pathname === "/login" || isLoading || !userContext) {
@@ -33,13 +38,13 @@ export function LicenseBlockedModal() {
     ? "Seu acesso ao Melhorano foi encerrado."
     : isExpired
       ? "Sua licença anual expirou."
-      : "Nenhuma licença ativa encontrada.";
+      : "Ativando seu acesso...";
 
   const description = isCanceled
     ? "O acesso ao seu espaço financeiro está temporariamente bloqueado porque sua licença foi cancelada ou reembolsada. Seus dados permanecem preservados conforme a política de retenção do Melhorano."
     : isExpired
       ? "O período de 12 meses da sua licença anual terminou. Seus dados históricos continuam preservados com segurança."
-      : "Para criar e editar lançamentos, contas ou cartões, conclua a compra da sua licença anual com o mesmo e-mail desta conta.";
+      : "Se você acabou de concluir sua compra, aguarde alguns instantes enquanto confirmamos seu pagamento. Esta tela será liberada automaticamente assim que sua licença for ativada.";
 
   return (
     <div
@@ -49,8 +54,18 @@ export function LicenseBlockedModal() {
       aria-labelledby="license-blocked-title"
     >
       <div className="w-full max-w-md rounded-2xl border border-[#e3e9e6] bg-white p-7 shadow-2xl">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-red-50 text-red-600">
-          {isCanceled ? <Lock size={22} /> : <AlertTriangle size={22} />}
+        <div
+          className={`mb-4 flex h-12 w-12 items-center justify-center rounded-2xl ${
+            isCanceled || isExpired ? "bg-red-50 text-red-600" : "bg-emerald-50 text-[#143529]"
+          }`}
+        >
+          {isCanceled ? (
+            <Lock size={22} />
+          ) : isExpired ? (
+            <AlertTriangle size={22} />
+          ) : (
+            <Loader2 size={22} className="animate-spin" />
+          )}
         </div>
 
         <h2 id="license-blocked-title" className="text-xl font-bold tracking-tight text-[#143529]">
@@ -58,7 +73,9 @@ export function LicenseBlockedModal() {
         </h2>
         <p className="mt-2.5 text-sm leading-relaxed text-[#5f726a]">{description}</p>
         <p className="mt-3 text-sm font-medium text-[#143529]">
-          Quer voltar a utilizar o Melhorano? Adquira uma nova licença para reativar seu acesso.
+          {isCanceled || isExpired
+            ? "Quer voltar a utilizar o Melhorano? Adquira uma nova licença para reativar seu acesso."
+            : "Ainda não concluiu a compra? Adquira sua licença anual com o mesmo e-mail desta conta."}
         </p>
 
         <div className="mt-6 flex flex-col gap-2.5">
