@@ -90,7 +90,7 @@ export async function fetchDashboardSnapshot(
       .eq("workspace_id", workspaceId)
       .eq("status", "paid"),
     supabase
-      .from("account_transfers")
+      .from("transfers")
       .select("from_account_id, to_account_id, amount_cents")
       .eq("workspace_id", workspaceId),
     supabase
