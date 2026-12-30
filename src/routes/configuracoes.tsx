@@ -134,7 +134,7 @@ function ConfiguracoesPage() {
           onClick={() => setMenuOpen(false)}
         />
       )}
-      <aside className={menuOpen ? "sidebar open" : "sidebar"}>
+      <aside className={`sidebar ${menuOpen ? "is-open" : ""}`}>
         <div className="mobile-drawer-head">
           <span className="eyebrow">Navegação</span>
           <button
