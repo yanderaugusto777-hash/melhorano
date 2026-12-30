@@ -136,6 +136,21 @@ export async function createCard(input: {
   return data as CreditCardRecord;
 }
 
+export async function updateCard(
+  id: string,
+  input: {
+    name?: string;
+    credit_limit_cents?: number;
+    closing_day?: number;
+    due_day?: number;
+    is_active?: boolean;
+  }
+) {
+  const { data, error } = await supabase.from("credit_cards").update(input).eq("id", id).select().single();
+  if (error) throw error;
+  return data as CreditCardRecord;
+}
+
 export async function createInstallmentPurchase(input: {
   workspace_id: string;
   credit_card_id: string;

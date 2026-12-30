@@ -21,6 +21,7 @@ import { fetchUserContext, signOut } from "@/services/auth.service";
 import { fetchAccountsWithBalances } from "@/services/accounts.service";
 import {
   createCard,
+  updateCard,
   createInstallmentPurchase,
   fetchCardsWithSummary,
   payCardStatement,
@@ -42,6 +43,7 @@ function CartoesPage() {
   const [menu, setMenu] = useState(false);
 
   const [cardModal, setCardModal] = useState(false);
+  const [editingCardId, setEditingCardId] = useState<string | null>(null);
   const [cardName, setCardName] = useState("");
   const [cardLimit, setCardLimit] = useState("2000,00");
   const [closingDay, setClosingDay] = useState("10");
@@ -95,25 +97,55 @@ function CartoesPage() {
   const totalLimitCents = cards.filter((c) => c.is_active).reduce((acc, c) => acc + c.credit_limit_cents, 0);
   const totalUsedCents = cards.filter((c) => c.is_active).reduce((acc, c) => acc + c.used_limit_cents, 0);
 
-  async function handleCreateCard(e: FormEvent) {
+  function openNewCardModal() {
+    setEditingCardId(null);
+    setCardName("");
+    setCardLimit("2000,00");
+    setClosingDay("10");
+    setDueDay("17");
+    setCardError(null);
+    setCardModal(true);
+  }
+
+  function openEditCardModal(card: CardWithSummary) {
+    setEditingCardId(card.id);
+    setCardName(card.name);
+    setCardLimit((card.credit_limit_cents / 100).toFixed(2).replace(".", ","));
+    setClosingDay(String(card.closing_day));
+    setDueDay(String(card.due_day));
+    setCardError(null);
+    setCardModal(true);
+  }
+
+  async function handleSaveCard(e: FormEvent) {
     e.preventDefault();
     if (!workspaceId) return;
     setCardError(null);
     setCardSaving(true);
     try {
-      await createCard({
-        workspace_id: workspaceId,
-        name: cardName.trim(),
-        credit_limit_cents: parseBRLToCents(cardLimit),
-        closing_day: Number(closingDay),
-        due_day: Number(dueDay),
-      });
+      if (editingCardId) {
+        await updateCard(editingCardId, {
+          name: cardName.trim(),
+          credit_limit_cents: parseBRLToCents(cardLimit),
+          closing_day: Number(closingDay),
+          due_day: Number(dueDay),
+        });
+      } else {
+        await createCard({
+          workspace_id: workspaceId,
+          name: cardName.trim(),
+          credit_limit_cents: parseBRLToCents(cardLimit),
+          closing_day: Number(closingDay),
+          due_day: Number(dueDay),
+        });
+      }
+      setEditingCardId(null);
       setCardName("");
       setCardModal(false);
       await queryClient.invalidateQueries({ queryKey: ["cards-summary", workspaceId] });
-      toast.success("Cartão cadastrado com sucesso.");
+      toast.success(editingCardId ? "Cartão atualizado com sucesso." : "Cartão cadastrado com sucesso.");
     } catch (err) {
-      setCardError(err instanceof Error ? err.message : "Erro ao cadastrar cartão. Verifique sua licença.");
+      setCardError(err instanceof Error ? err.message : "Erro ao salvar cartão. Verifique sua licença.");
     } finally {
       setCardSaving(false);
     }
@@ -252,7 +284,9 @@ function CartoesPage() {
               <h1>
                 Cartões e parcelamentos<span>.</span>
               </h1>
-              <p>Acompanhe limites, faturas por ciclo e compras parceladas sem duplicar despesas.</p>
+              <p>
+                Acompanhe compras, parcelas futuras e faturas (cadastro manual e opcional). O pagamento da fatura não duplica despesas.
+              </p>
             </div>
             <div className="flex flex-wrap gap-2">
               {cards.length > 0 && (
@@ -271,10 +305,7 @@ function CartoesPage() {
               )}
               <button
                 type="button"
-                onClick={() => {
-                  setCardError(null);
-                  setCardModal(true);
-                }}
+                onClick={openNewCardModal}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#143529] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1d4a3a]"
               >
                 <Plus size={16} /> Novo cartão
@@ -302,8 +333,11 @@ function CartoesPage() {
           {dataLoading ? (
             <div className="card p-8 text-center text-sm text-[#5f726a]">Carregando cartões...</div>
           ) : cards.length === 0 ? (
-            <div className="card p-8 text-center text-sm text-[#5f726a]">
-              Nenhum cartão cadastrado ainda. Clique em &ldquo;Novo cartão&rdquo; para começar.
+            <div className="card p-6 text-center text-sm text-[#5f726a]">
+              <strong className="block text-[#143529]">Nenhum cartão cadastrado ainda.</strong>
+              <p className="mt-1 text-xs">
+                Este módulo é opcional e manual (sem integração automática com bancos). Você pode usar o Melhorano normalmente sem cartão ou clicar em &ldquo;Novo cartão&rdquo; para acompanhar parcelas e faturas.
+              </p>
             </div>
           ) : (
             <div className="space-y-4">
@@ -321,9 +355,28 @@ function CartoesPage() {
                         </small>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <span className="block text-xs text-[#5f726a]">Disponível</span>
-                      <strong className="text-base font-bold text-emerald-700">{formatBRL(card.available_limit_cents)}</strong>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <span className="block text-xs text-[#5f726a]">Disponível</span>
+                        <strong className="text-base font-bold text-emerald-700">{formatBRL(card.available_limit_cents)}</strong>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openEditCardModal(card)}
+                        className="rounded-lg border border-[#d6e0dc] px-2.5 py-1 text-xs font-medium text-[#143529] hover:bg-[#f6f8f7]"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await updateCard(card.id, { is_active: !card.is_active });
+                          await queryClient.invalidateQueries({ queryKey: ["cards-summary", workspaceId] });
+                        }}
+                        className="rounded-lg border border-[#d6e0dc] px-2.5 py-1 text-xs font-medium text-[#5f726a] hover:text-[#143529]"
+                      >
+                        {card.is_active ? "Ativo" : "Inativo"}
+                      </button>
                     </div>
                   </div>
 
@@ -372,13 +425,13 @@ function CartoesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#143529]">Novo cartão</h2>
+              <h2 className="text-lg font-bold text-[#143529]">{editingCardId ? "Editar cartão" : "Novo cartão"}</h2>
               <button type="button" onClick={() => setCardModal(false)}>
                 <X size={20} />
               </button>
             </div>
             {cardError && <div className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{cardError}</div>}
-            <form onSubmit={handleCreateCard} className="mt-4 space-y-3">
+            <form onSubmit={handleSaveCard} className="mt-4 space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#143529]">Nome do cartão</label>
                 <input
@@ -399,6 +452,7 @@ function CartoesPage() {
                   onChange={(e) => setCardLimit(e.target.value)}
                   className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
                 />
+                <p className="mt-1 text-[11px] text-[#5f726a]">Valor máximo de crédito liberado pelo banco.</p>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
@@ -412,6 +466,7 @@ function CartoesPage() {
                     onChange={(e) => setClosingDay(e.target.value)}
                     className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
                   />
+                  <p className="mt-1 text-[11px] text-[#5f726a]">Dia em que a fatura fecha.</p>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[#143529]">Dia de vencimento</label>
@@ -424,6 +479,7 @@ function CartoesPage() {
                     onChange={(e) => setDueDay(e.target.value)}
                     className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
                   />
+                  <p className="mt-1 text-[11px] text-[#5f726a]">Data limite para pagar.</p>
                 </div>
               </div>
               <button
@@ -534,6 +590,9 @@ function CartoesPage() {
             <form onSubmit={handlePayStatement} className="mt-4 space-y-3">
               <p className="text-sm text-[#5f726a]">
                 Valor da fatura: <strong className="text-[#143529]">{formatBRL(payModal.statement.pendingCents)}</strong>
+              </p>
+              <p className="text-xs text-[#5f726a]">
+                O valor sairá da conta escolhida para quitar as parcelas desta fatura, sem duplicar despesas no seu resultado.
               </p>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#143529]">Conta de pagamento</label>

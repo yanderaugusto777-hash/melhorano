@@ -59,6 +59,7 @@ function ContasPage() {
   const [menu, setMenu] = useState(false);
 
   const [accountModal, setAccountModal] = useState(false);
+  const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
   const [accName, setAccName] = useState("");
   const [accType, setAccType] = useState<AccountType>("checking");
   const [accInstitution, setAccInstitution] = useState("");
@@ -106,29 +107,59 @@ function ContasPage() {
     .filter((a) => a.type === "investment")
     .reduce((acc, a) => acc + a.current_balance_cents, 0);
 
-  async function handleCreateAccount(e: FormEvent) {
+  function openNewAccountModal() {
+    setEditingAccountId(null);
+    setAccName("");
+    setAccType("checking");
+    setAccInstitution("");
+    setAccInitial("0,00");
+    setAccError(null);
+    setAccountModal(true);
+  }
+
+  function openEditAccountModal(acc: (typeof accounts)[number]) {
+    setEditingAccountId(acc.id);
+    setAccName(acc.name);
+    setAccType(acc.type);
+    setAccInstitution(acc.institution ?? "");
+    setAccInitial((acc.initial_balance_cents / 100).toFixed(2).replace(".", ","));
+    setAccError(null);
+    setAccountModal(true);
+  }
+
+  async function handleSaveAccount(e: FormEvent) {
     e.preventDefault();
     if (!workspaceId || !userContext?.userId) return;
     setAccError(null);
     setAccSaving(true);
     try {
-      await createAccount({
-        workspace_id: workspaceId,
-        owner_user_id: userContext.userId,
-        name: accName.trim(),
-        type: accType,
-        institution: accInstitution.trim() || null,
-        initial_balance_cents: parseBRLToCents(accInitial),
-      });
+      if (editingAccountId) {
+        await updateAccount(editingAccountId, {
+          name: accName.trim(),
+          type: accType,
+          institution: accInstitution.trim() || null,
+          initial_balance_cents: parseBRLToCents(accInitial),
+        });
+      } else {
+        await createAccount({
+          workspace_id: workspaceId,
+          owner_user_id: userContext.userId,
+          name: accName.trim(),
+          type: accType,
+          institution: accInstitution.trim() || null,
+          initial_balance_cents: parseBRLToCents(accInitial),
+        });
+      }
+      setEditingAccountId(null);
       setAccName("");
       setAccInstitution("");
       setAccInitial("0,00");
       setAccountModal(false);
       await queryClient.invalidateQueries({ queryKey: ["accounts-with-balances", workspaceId] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] });
-      toast.success("Conta criada com sucesso.");
+      toast.success(editingAccountId ? "Conta atualizada com sucesso." : "Conta criada com sucesso.");
     } catch (err) {
-      setAccError(err instanceof Error ? err.message : "Erro ao criar conta. Verifique sua licença.");
+      setAccError(err instanceof Error ? err.message : "Erro ao salvar conta. Verifique sua licença.");
     } finally {
       setAccSaving(false);
     }
@@ -245,7 +276,9 @@ function ContasPage() {
               <h1>
                 Contas e carteiras<span>.</span>
               </h1>
-              <p>Organize contas bancárias, dinheiro em espécie, investimentos e transferências.</p>
+              <p>
+                Organize onde seu dinheiro está guardado (cadastro manual e opcional, sem conexão automática com bancos).
+              </p>
             </div>
             <div className="flex flex-wrap gap-2">
               {activeAccounts.length >= 2 && (
@@ -259,10 +292,7 @@ function ContasPage() {
               )}
               <button
                 type="button"
-                onClick={() => {
-                  setAccError(null);
-                  setAccountModal(true);
-                }}
+                onClick={openNewAccountModal}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#143529] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1d4a3a]"
               >
                 <Plus size={16} /> Nova conta
@@ -290,8 +320,11 @@ function ContasPage() {
           {dataLoading ? (
             <div className="card p-8 text-center text-sm text-[#5f726a]">Carregando contas...</div>
           ) : accounts.length === 0 ? (
-            <div className="card p-8 text-center text-sm text-[#5f726a]">
-              Nenhuma conta cadastrada ainda. Clique em &ldquo;Nova conta&rdquo; para começar.
+            <div className="card p-6 text-center text-sm text-[#5f726a]">
+              <strong className="block text-[#143529]">Nenhuma conta cadastrada ainda.</strong>
+              <p className="mt-1 text-xs">
+                Este módulo é opcional e manual (sem conexão automática com bancos). Você pode usar o Melhorano normalmente sem contas ou clicar em &ldquo;Nova conta&rdquo; para acompanhar cada saldo.
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -310,16 +343,25 @@ function ContasPage() {
                         </small>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await updateAccount(acc.id, { is_active: !acc.is_active });
-                        await queryClient.invalidateQueries({ queryKey: ["accounts-with-balances", workspaceId] });
-                      }}
-                      className="rounded-lg border border-[#d6e0dc] px-2.5 py-1 text-xs font-medium text-[#5f726a] hover:text-[#143529]"
-                    >
-                      {acc.is_active ? "Ativa" : "Inativa"}
-                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditAccountModal(acc)}
+                        className="rounded-lg border border-[#d6e0dc] px-2.5 py-1 text-xs font-medium text-[#143529] hover:bg-[#f6f8f7]"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await updateAccount(acc.id, { is_active: !acc.is_active });
+                          await queryClient.invalidateQueries({ queryKey: ["accounts-with-balances", workspaceId] });
+                        }}
+                        className="rounded-lg border border-[#d6e0dc] px-2.5 py-1 text-xs font-medium text-[#5f726a] hover:text-[#143529]"
+                      >
+                        {acc.is_active ? "Ativa" : "Inativa"}
+                      </button>
+                    </div>
                   </div>
                   <div className="mt-4 flex items-end justify-between">
                     <span className="text-xs text-[#5f726a]">Saldo atual</span>
@@ -364,13 +406,13 @@ function ContasPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#143529]">Nova conta</h2>
+              <h2 className="text-lg font-bold text-[#143529]">{editingAccountId ? "Editar conta" : "Nova conta"}</h2>
               <button type="button" onClick={() => setAccountModal(false)}>
                 <X size={20} />
               </button>
             </div>
             {accError && <div className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{accError}</div>}
-            <form onSubmit={handleCreateAccount} className="mt-4 space-y-3">
+            <form onSubmit={handleSaveAccount} className="mt-4 space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#143529]">Nome da conta</label>
                 <input
@@ -406,6 +448,9 @@ function ContasPage() {
                     onChange={(e) => setAccInitial(e.target.value)}
                     className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
                   />
+                  <p className="mt-1 text-[11px] text-[#5f726a]">
+                    Ponto de partida da conta; alterá-lo não duplica nem apaga lançamentos.
+                  </p>
                 </div>
               </div>
               <div>
@@ -439,6 +484,9 @@ function ContasPage() {
                 <X size={20} />
               </button>
             </div>
+            <p className="mt-1 text-xs text-[#5f726a]">
+              Transfira dinheiro entre suas próprias contas sem registrar uma nova receita ou despesa.
+            </p>
             {trError && <div className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{trError}</div>}
             <form onSubmit={handleCreateTransfer} className="mt-4 space-y-3">
               <div>
