@@ -15,6 +15,7 @@ import {
   Menu,
   PiggyBank,
   Plus,
+  Settings,
   TrendingUp,
   Wallet,
   X,
@@ -206,6 +207,9 @@ function ContasPage() {
           </Link>
           <Link to="/cartoes" className="nav-item" onClick={() => setMenu(false)}>
             <CreditCard size={19} /> Cartões e parcelas
+          </Link>
+          <Link to="/configuracoes" className="nav-item" onClick={() => setMenu(false)}>
+            <Settings size={19} /> Configurações
           </Link>
         </nav>
         <div className="sidebar-bottom">

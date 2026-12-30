@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { ArrowLeft, BarChart3, CalendarDays, CreditCard, LayoutDashboard, Leaf, LogOut, Menu, Wallet, X } from "lucide-react";
+import { ArrowLeft, BarChart3, CalendarDays, CreditCard, LayoutDashboard, Leaf, LogOut, Menu, Settings, Wallet, X } from "lucide-react";
 import { fetchUserContext, signOut } from "@/services/auth.service";
 import { fetchTransactionsByRange } from "@/services/finance.service";
 import { calculateMonthlySummary, formatBRL } from "@/domain/finance";
@@ -165,6 +165,9 @@ function EvolucaoPage() {
           </Link>
           <Link to="/cartoes" className="nav-item" onClick={() => setMenu(false)}>
             <CreditCard size={19} /> Cartões e parcelas
+          </Link>
+          <Link to="/configuracoes" className="nav-item" onClick={() => setMenu(false)}>
+            <Settings size={19} /> Configurações
           </Link>
         </nav>
         <div className="sidebar-bottom">

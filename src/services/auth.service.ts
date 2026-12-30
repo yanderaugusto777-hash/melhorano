@@ -61,6 +61,31 @@ export async function updateUserPassword(password: string) {
   return data;
 }
 
+export async function updateProfileName(fullName: string): Promise<void> {
+  const trimmed = fullName.trim();
+  if (!trimmed) {
+    throw new Error("Informe como você gostaria de ser chamado.");
+  }
+  if (trimmed.length > 80) {
+    throw new Error("O nome deve ter no máximo 80 caracteres.");
+  }
+
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+
+  const user = sessionData.session?.user;
+  if (!user) {
+    throw new Error("Sessão expirada. Faça login novamente.");
+  }
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({ full_name: trimmed })
+    .eq("id", user.id);
+
+  if (error) throw error;
+}
+
 export async function signOut() {
   const { error } = await supabase.auth.signOut();
   if (error) throw error;

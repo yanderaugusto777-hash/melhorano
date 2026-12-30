@@ -26,6 +26,7 @@ import {
   Loader2,
   Plus,
   Search,
+  Settings,
   Sparkles,
   Target,
   Trash2,
@@ -358,6 +359,9 @@ function Dashboard() {
               {label}
             </a>
           ))}
+          <Link to="/configuracoes" className="nav-item" onClick={() => setMenu(false)}>
+            <Settings size={19} /> Configurações
+          </Link>
         </nav>
         <div className="sidebar-bottom">
           <div className="journey-card">

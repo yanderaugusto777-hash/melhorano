@@ -2,31 +2,18 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { Download, Share, Smartphone, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import {
+  clearDeferredInstallPrompt,
+  getDeferredInstallPrompt,
+  initPwaListeners,
+  isIosSafari,
+  isStandaloneMode,
+  PWA_DISMISS_STORAGE_KEY,
+  subscribePwaState,
+  type BeforeInstallPromptEvent,
+} from "@/lib/pwa";
 import { fetchUserContext } from "@/services/auth.service";
 import { getServerNowDate, isLicenseActive } from "@/types/database";
-
-const DISMISS_STORAGE_KEY = "melhorano_pwa_install_dismissed";
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
-
-function isIosSafari(): boolean {
-  if (typeof window === "undefined") return false;
-  const ua = window.navigator.userAgent;
-  const isIos = /iPad|iPhone|iPod/.test(ua);
-  const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
-  return isIos && isSafari;
-}
-
-function isStandaloneMode(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (window.navigator as Navigator & { standalone?: boolean }).standalone === true
-  );
-}
 
 export function PwaInstallPrompt() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -43,35 +30,34 @@ export function PwaInstallPrompt() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (isStandaloneMode()) return;
-    if (window.localStorage.getItem(DISMISS_STORAGE_KEY) === "1") return;
+    initPwaListeners();
+
+    if (isStandaloneMode()) {
+      setDismissed(true);
+      return;
+    }
+
+    if (window.localStorage.getItem(PWA_DISMISS_STORAGE_KEY) === "1") {
+      setDismissed(true);
+      return;
+    }
 
     setDismissed(false);
+    setDeferredPrompt(getDeferredInstallPrompt());
 
     if (isIosSafari()) {
       setShowIosGuide(true);
     }
 
-    function onBeforeInstallPrompt(e: Event) {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    }
-
-    function onAppInstalled() {
-      setDeferredPrompt(null);
-      setDismissed(true);
-      window.localStorage.setItem(DISMISS_STORAGE_KEY, "1");
-    }
-
-    window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
-    window.addEventListener("appinstalled", onAppInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
-      window.removeEventListener("appinstalled", onAppInstalled);
-    };
+    return subscribePwaState(() => {
+      setDeferredPrompt(getDeferredInstallPrompt());
+      if (isStandaloneMode() || window.localStorage.getItem(PWA_DISMISS_STORAGE_KEY) === "1") {
+        setDismissed(true);
+      }
+    });
   }, []);
 
-  if (pathname === "/login" || dismissed || !userContext) {
+  if (pathname === "/login" || pathname === "/configuracoes" || dismissed || !userContext) {
     return null;
   }
 
@@ -90,7 +76,7 @@ export function PwaInstallPrompt() {
   function handleDismiss() {
     setDismissed(true);
     if (typeof window !== "undefined") {
-      window.localStorage.setItem(DISMISS_STORAGE_KEY, "1");
+      window.localStorage.setItem(PWA_DISMISS_STORAGE_KEY, "1");
     }
   }
 
@@ -103,7 +89,7 @@ export function PwaInstallPrompt() {
       if (choice.outcome === "accepted") {
         handleDismiss();
       }
-      setDeferredPrompt(null);
+      clearDeferredInstallPrompt();
     } finally {
       setInstalling(false);
     }
