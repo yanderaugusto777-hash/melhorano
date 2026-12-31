@@ -23,7 +23,7 @@ export function LicenseBlockedModal() {
     },
   });
 
-  if (pathname === "/login" || isLoading || !userContext) {
+  if (pathname === "/login" || pathname === "/lp" || isLoading || !userContext) {
     return null;
   }
 
