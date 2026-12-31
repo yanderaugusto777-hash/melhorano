@@ -235,9 +235,9 @@ function CompromissosPage() {
     <div className="app-shell">
       {menu && <button className="sidebar-overlay" aria-label="Fechar navegação" onClick={() => setMenu(false)} />}
       <aside className={`sidebar ${menu ? "is-open" : ""}`}>
-        <div className="mobile-drawer-head md:hidden">
+        <div className="mb-3 flex items-center justify-between md:hidden">
           <span className="eyebrow">Navegação</span>
-          <button type="button" className="menu-close" aria-label="Fechar navegação" onClick={() => setMenu(false)}>
+          <button type="button" className="menu-close rounded-lg p-1.5 text-[#5f726a] hover:bg-[#eef2f0] hover:text-[#143529]" aria-label="Fechar navegação" onClick={() => setMenu(false)}>
             <X size={20} />
           </button>
         </div>
@@ -245,7 +245,9 @@ function CompromissosPage() {
           <span className="brand-mark">
             <Leaf size={21} strokeWidth={2.2} />
           </span>
-          melhorano<span>.</span>
+          <span>
+            melhorano<span className="text-[#2f9e66]">.</span>
+          </span>
         </Link>
         <div className="nav-section">SEU ESPAÇO FINANCEIRO</div>
         <nav aria-label="Navegação principal">
