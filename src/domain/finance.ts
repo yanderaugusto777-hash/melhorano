@@ -420,3 +420,47 @@ export function summarizeCommitments(
     totalRemainingCents,
   };
 }
+
+export interface MonthlyPlanningSummary {
+  expectedIncomeCents: number;
+  receivedIncomeCents: number;
+  expectedExpenseCents: number;
+  paidExpenseCents: number;
+  expectedNetCents: number;
+}
+
+/**
+ * Calcula o resumo mensal de Planejamento (previsto x realizado),
+ * sem alterar o saldo real. Os valores previstos incluem o total planejado do mês (pendentes + confirmados).
+ */
+export function calculateMonthlyPlanningSummary(
+  occurrences: Array<{
+    direction: "income" | "expense";
+    amount_cents: number;
+    status: "pending" | "paid" | "canceled";
+  }>
+): MonthlyPlanningSummary {
+  let expectedIncomeCents = 0;
+  let receivedIncomeCents = 0;
+  let expectedExpenseCents = 0;
+  let paidExpenseCents = 0;
+
+  for (const occ of occurrences) {
+    if (occ.status === "canceled") continue;
+    if (occ.direction === "income") {
+      expectedIncomeCents += occ.amount_cents;
+      if (occ.status === "paid") receivedIncomeCents += occ.amount_cents;
+    } else {
+      expectedExpenseCents += occ.amount_cents;
+      if (occ.status === "paid") paidExpenseCents += occ.amount_cents;
+    }
+  }
+
+  return {
+    expectedIncomeCents,
+    receivedIncomeCents,
+    expectedExpenseCents,
+    paidExpenseCents,
+    expectedNetCents: expectedIncomeCents - expectedExpenseCents,
+  };
+}

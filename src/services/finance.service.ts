@@ -1,9 +1,11 @@
 import { supabase } from "@/lib/supabase/client";
 import {
   calculateLast7DaysWindow,
+  calculateMonthlyPlanningSummary,
   calculateMonthlySummary,
   type GeneralBalanceBreakdown,
   type Last7DaysSummary,
+  type MonthlyPlanningSummary,
   type MonthlySummary,
 } from "@/domain/finance";
 
@@ -51,6 +53,7 @@ export interface DashboardSnapshot {
   totalBalanceCents: number;
   balanceBreakdown: GeneralBalanceBreakdown;
   last7Days: Last7DaysSummary;
+  planningSummary: MonthlyPlanningSummary;
 }
 
 function monthRange(year: number, monthIndex0: number): { start: string; end: string } {
@@ -74,7 +77,7 @@ export async function fetchDashboardSnapshot(
   const sevenDaysStart = `${sevenDaysAgo.getFullYear()}-${String(sevenDaysAgo.getMonth() + 1).padStart(2, "0")}-${String(sevenDaysAgo.getDate()).padStart(2, "0")}`;
   const sevenDaysEnd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
-  const [accountsRes, txRes, balanceRes, last7Res, upcomingRes, goalsRes] = await Promise.all([
+  const [accountsRes, txRes, balanceRes, last7Res, upcomingRes, goalsRes, planningRes] = await Promise.all([
     supabase
       .from("accounts")
       .select("id, workspace_id, name, type, institution, initial_balance_cents, is_active")
@@ -107,6 +110,12 @@ export async function fetchDashboardSnapshot(
       .select("id, workspace_id, name, category, target_cents, current_cents, deadline")
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: true }),
+    supabase
+      .from("commitment_occurrences")
+      .select("amount_cents, status, commitment:commitments(direction)")
+      .eq("workspace_id", workspaceId)
+      .gte("due_date", start)
+      .lte("due_date", end),
   ]);
 
   if (accountsRes.error) throw accountsRes.error;
@@ -115,6 +124,7 @@ export async function fetchDashboardSnapshot(
   if (last7Res.error) throw last7Res.error;
   if (upcomingRes.error) throw upcomingRes.error;
   if (goalsRes.error) throw goalsRes.error;
+  if (planningRes.error) throw planningRes.error;
 
   const accounts = (accountsRes.data ?? []) as AccountRecord[];
   const transactions = (txRes.data ?? []) as TransactionRecord[];
@@ -150,6 +160,21 @@ export async function fetchDashboardSnapshot(
       investmentAccountsCents !== 0,
   };
   const last7Days = calculateLast7DaysWindow(last7Transactions, now);
+  const planningRows = (planningRes.data ?? []) as Array<{
+    amount_cents: number;
+    status: "pending" | "paid" | "canceled";
+    commitment: { direction?: "income" | "expense" } | { direction?: "income" | "expense" }[] | null;
+  }>;
+  const planningSummary = calculateMonthlyPlanningSummary(
+    planningRows.map((row) => {
+      const comm = Array.isArray(row.commitment) ? row.commitment[0] : row.commitment;
+      return {
+        direction: comm?.direction === "income" ? "income" : "expense",
+        amount_cents: row.amount_cents,
+        status: row.status,
+      };
+    })
+  );
 
   return {
     accounts,
@@ -160,6 +185,7 @@ export async function fetchDashboardSnapshot(
     totalBalanceCents: balanceBreakdown.generalBalanceCents,
     balanceBreakdown,
     last7Days,
+    planningSummary,
   };
 }
 

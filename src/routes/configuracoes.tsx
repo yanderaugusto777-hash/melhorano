@@ -169,7 +169,7 @@ function ConfiguracoesPage() {
             <CreditCard size={19} /> Cartões e parcelas
           </Link>
           <Link to="/compromissos" className="nav-item" onClick={() => setMenuOpen(false)}>
-            <CalendarClock size={19} /> Compromissos
+            <CalendarClock size={19} /> Planejamento
           </Link>
           <Link to="/metas" className="nav-item" onClick={() => setMenuOpen(false)}>
             <Target size={19} /> Metas

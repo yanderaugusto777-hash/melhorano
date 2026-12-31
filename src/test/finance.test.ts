@@ -5,6 +5,7 @@ import {
   calculateGeneralBalanceBreakdown,
   calculateLast7DaysWindow,
   calculateMonthlyGoalEstimate,
+  calculateMonthlyPlanningSummary,
   calculateMonthlySummary,
   calculateProgressPercent,
   calculateWorkspaceBalance,
@@ -334,5 +335,23 @@ describe("calculateLast7DaysWindow", () => {
     expect(res.days).toHaveLength(7);
     expect(res.netCents).toBe(0);
     expect(res.hasActivity).toBe(false);
+  });
+});
+
+describe("calculateMonthlyPlanningSummary", () => {
+  it("separa previsto a receber/pagar e realizado sem incluir cancelados", () => {
+    const res = calculateMonthlyPlanningSummary([
+      { direction: "income", amount_cents: 250000, status: "paid" },
+      { direction: "income", amount_cents: 50000, status: "pending" },
+      { direction: "expense", amount_cents: 90000, status: "paid" },
+      { direction: "expense", amount_cents: 30000, status: "pending" },
+      { direction: "expense", amount_cents: 10000, status: "canceled" },
+    ]);
+
+    expect(res.expectedIncomeCents).toBe(300000);
+    expect(res.receivedIncomeCents).toBe(250000);
+    expect(res.expectedExpenseCents).toBe(120000);
+    expect(res.paidExpenseCents).toBe(90000);
+    expect(res.expectedNetCents).toBe(180000);
   });
 });

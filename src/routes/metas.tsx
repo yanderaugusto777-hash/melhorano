@@ -257,7 +257,7 @@ function MetasPage() {
             <CreditCard size={19} /> Cartões e parcelas
           </Link>
           <Link to="/compromissos" className="nav-item" onClick={() => setMenu(false)}>
-            <ArrowUpRight size={19} /> Compromissos
+            <ArrowUpRight size={19} /> Planejamento
           </Link>
           <Link to="/metas" className="nav-item active" onClick={() => setMenu(false)}>
             <Target size={19} /> Metas

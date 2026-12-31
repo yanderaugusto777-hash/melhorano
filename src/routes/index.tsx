@@ -371,6 +371,13 @@ function Dashboard() {
     unlinkedPaidNetCents: 0,
     hasBreakdownDifference: false,
   };
+  const planningSummary = snapshot?.planningSummary ?? {
+    expectedIncomeCents: 0,
+    receivedIncomeCents: 0,
+    expectedExpenseCents: 0,
+    paidExpenseCents: 0,
+    expectedNetCents: 0,
+  };
   const upcomingPayments = snapshot?.upcomingPayments ?? [];
   const upcomingTotalCents = upcomingPayments.reduce((acc, p) => acc + p.amount_cents, 0);
   const primaryGoal = snapshot?.goals[0] ?? null;
@@ -423,7 +430,7 @@ function Dashboard() {
             <Target size={19} /> Metas
           </Link>
           <Link to="/compromissos" className="nav-item" onClick={() => setMenu(false)}>
-            <CalendarDays size={19} /> Compromissos
+            <CalendarDays size={19} /> Planejamento
           </Link>
         </nav>
         <div className="sidebar-bottom">
@@ -674,6 +681,61 @@ function Dashboard() {
                       }`}
                     >
                       {display(summary.savingsCents)}
+                    </strong>
+                  </div>
+                </div>
+              </section>
+
+              <section className="card p-5" aria-label="Planejamento do mês">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-bold text-[#143529]">Planejamento do mês</h2>
+                    <p className="text-xs text-[#5f726a]">Previsões não alteram o saldo geral até serem confirmadas.</p>
+                  </div>
+                  <Link
+                    to="/compromissos"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#143529] hover:underline"
+                  >
+                    Gerenciar planejamento <ArrowUpRight size={14} />
+                  </Link>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
+                  <div className="rounded-xl border border-[#e3e9e6] bg-[#f8faf9] p-3">
+                    <span className="text-[11px] text-[#5f726a]">Previsto a receber</span>
+                    <strong className="mt-0.5 block text-sm font-bold text-[#143529]">
+                      {display(planningSummary.expectedIncomeCents)}
+                    </strong>
+                  </div>
+                  <div className="rounded-xl border border-[#e3e9e6] bg-[#f8faf9] p-3">
+                    <span className="text-[11px] text-[#5f726a]">Já recebido</span>
+                    <strong className="mt-0.5 block text-sm font-bold text-emerald-700">
+                      {display(planningSummary.receivedIncomeCents)}
+                    </strong>
+                  </div>
+                  <div className="rounded-xl border border-[#e3e9e6] bg-[#f8faf9] p-3">
+                    <span className="text-[11px] text-[#5f726a]">Previsto a pagar</span>
+                    <strong className="mt-0.5 block text-sm font-bold text-[#143529]">
+                      {display(planningSummary.expectedExpenseCents)}
+                    </strong>
+                  </div>
+                  <div className="rounded-xl border border-[#e3e9e6] bg-[#f8faf9] p-3">
+                    <span className="text-[11px] text-[#5f726a]">Já pago</span>
+                    <strong className="mt-0.5 block text-sm font-bold text-[#d96b43]">
+                      {display(planningSummary.paidExpenseCents)}
+                    </strong>
+                  </div>
+                  <div className="col-span-2 rounded-xl border border-[#e3e9e6] bg-[#f8faf9] p-3 sm:col-span-1">
+                    <span className="text-[11px] text-[#5f726a]">Saldo previsto do mês</span>
+                    <strong
+                      className={`mt-0.5 block text-sm font-bold ${
+                        planningSummary.expectedNetCents < 0
+                          ? "text-red-600"
+                          : planningSummary.expectedNetCents > 0
+                            ? "text-emerald-700"
+                            : "text-[#5f726a]"
+                      }`}
+                    >
+                      {display(planningSummary.expectedNetCents)}
                     </strong>
                   </div>
                 </div>

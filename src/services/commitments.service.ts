@@ -1,6 +1,7 @@
 import { addMonthsClamped, computeNextDueDate } from "@/domain/finance";
 import { supabase } from "@/lib/supabase/client";
 
+export type CommitmentDirection = "income" | "expense";
 export type CommitmentType = "recurring" | "debt" | "one_time";
 export type CommitmentFrequency = "monthly" | "weekly" | "yearly" | "one_time";
 
@@ -8,6 +9,7 @@ export interface CommitmentRecord {
   id: string;
   workspace_id: string;
   description: string;
+  direction: CommitmentDirection;
   commitment_type: CommitmentType;
   frequency: CommitmentFrequency;
   amount_cents: number;
@@ -47,7 +49,7 @@ export async function fetchCommitmentsData(workspaceId: string, serverTodayISO?:
   const [commRes, occRes, plansRes, instRes] = await Promise.all([
     supabase
       .from("commitments")
-      .select("id, workspace_id, description, commitment_type, frequency, amount_cents, total_amount_cents, due_day, account_id, is_active, created_at, updated_at")
+      .select("id, workspace_id, description, direction, commitment_type, frequency, amount_cents, total_amount_cents, due_day, account_id, is_active, created_at, updated_at")
       .eq("workspace_id", workspaceId)
       .order("created_at", { ascending: false }),
     supabase
@@ -161,6 +163,7 @@ export async function fetchCommitmentsData(workspaceId: string, serverTodayISO?:
 export async function createCommitment(input: {
   workspace_id: string;
   description: string;
+  direction?: CommitmentDirection;
   commitment_type: CommitmentType;
   frequency: CommitmentFrequency;
   amount_cents: number;
@@ -175,6 +178,7 @@ export async function createCommitment(input: {
     .insert({
       workspace_id: input.workspace_id,
       description: input.description.trim(),
+      direction: input.direction ?? "expense",
       commitment_type: input.commitment_type,
       frequency: input.frequency,
       amount_cents: input.amount_cents,
@@ -247,18 +251,42 @@ export async function cancelCommitment(id: string) {
     .eq("status", "pending");
 }
 
-export async function payCommitmentOccurrence(input: {
+export async function confirmCommitmentOccurrence(input: {
   occurrence_id: string;
-  paid_date: string;
   account_id?: string | null;
-  existing_transaction_id?: string | null;
+  amount_cents?: number | null;
 }) {
-  const { data, error } = await supabase.rpc("pay_commitment_occurrence", {
+  const { data, error } = await supabase.rpc("confirm_commitment_occurrence", {
     p_occurrence_id: input.occurrence_id,
-    p_paid_date: input.paid_date,
     p_account_id: input.account_id || null,
-    p_existing_transaction_id: input.existing_transaction_id || null,
+    p_amount_cents: input.amount_cents ?? null,
   });
   if (error) throw error;
-  return data as CommitmentOccurrenceRecord;
+  return data as string;
+}
+
+export async function updateCommitment(
+  id: string,
+  input: {
+    description: string;
+    amount_cents: number;
+    frequency: CommitmentFrequency;
+    due_day: number;
+    account_id?: string | null;
+  }
+) {
+  const { data, error } = await supabase
+    .from("commitments")
+    .update({
+      description: input.description.trim(),
+      amount_cents: input.amount_cents,
+      frequency: input.frequency,
+      due_day: input.due_day,
+      account_id: input.account_id || null,
+    })
+    .eq("id", id)
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data;
 }

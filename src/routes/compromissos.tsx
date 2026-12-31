@@ -25,7 +25,9 @@ import {
   createCommitment,
   fetchCommitmentsData,
   generateNextOccurrenceIfNeeded,
-  payCommitmentOccurrence,
+  confirmCommitmentOccurrence,
+  updateCommitment,
+  type CommitmentDirection,
   type CommitmentFrequency,
   type CommitmentOccurrenceRecord,
   type CommitmentType,
@@ -45,6 +47,9 @@ function CompromissosPage() {
   const [menu, setMenu] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingCommId, setEditingCommId] = useState<string | null>(null);
+  const [editDueDay, setEditDueDay] = useState("5");
+  const [direction, setDirection] = useState<CommitmentDirection>("expense");
   const [desc, setDesc] = useState("");
   const [cType, setCType] = useState<CommitmentType>("recurring");
   const [freq, setFreq] = useState<CommitmentFrequency>("monthly");
@@ -54,8 +59,9 @@ function CompromissosPage() {
   const [cError, setCError] = useState<string | null>(null);
   const [cSaving, setCSaving] = useState(false);
 
-  const [payOcc, setPayOcc] = useState<{ occ: CommitmentOccurrenceRecord; title: string } | null>(null);
+  const [payOcc, setPayOcc] = useState<{ occ: CommitmentOccurrenceRecord; title: string; direction: CommitmentDirection } | null>(null);
   const [payAccountId, setPayAccountId] = useState("");
+  const [payAmount, setPayAmount] = useState("");
   const [payDate, setPayDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [payError, setPayError] = useState<string | null>(null);
   const [paySaving, setPaySaving] = useState(false);
@@ -122,22 +128,37 @@ function CompromissosPage() {
 
     setCSaving(true);
     try {
-      const count = cType === "debt" ? Math.max(1, Number(installments) || 1) : 1;
-      await createCommitment({
-        workspace_id: workspaceId,
-        description: desc,
-        commitment_type: cType,
-        frequency: cType === "debt" ? "monthly" : cType === "one_time" ? "one_time" : freq,
-        amount_cents: amountCents,
-        total_amount_cents: cType === "debt" ? amountCents * count : null,
-        first_due_date: firstDueDate,
-        total_installments: count,
-      });
+      if (editingCommId) {
+        await updateCommitment(editingCommId, {
+          description: desc,
+          amount_cents: amountCents,
+          frequency: freq,
+          due_day: Math.min(31, Math.max(1, Number(editDueDay) || 1)),
+          account_id: payAccountId || null,
+        });
+      } else {
+        const count = cType === "debt" ? Math.max(1, Number(installments) || 1) : 1;
+        await createCommitment({
+          workspace_id: workspaceId,
+          description: desc,
+          direction,
+          commitment_type: cType,
+          frequency: cType === "debt" ? "monthly" : cType === "one_time" ? "one_time" : freq,
+          amount_cents: amountCents,
+          total_amount_cents: cType === "debt" ? amountCents * count : null,
+          first_due_date: firstDueDate,
+          total_installments: count,
+        });
+      }
+      setEditingCommId(null);
       setDesc("");
       setAmount("");
       setModalOpen(false);
-      await queryClient.invalidateQueries({ queryKey: ["commitments-data", workspaceId] });
-      toast.success("Compromisso cadastrado com sucesso.");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["commitments-data", workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] }),
+      ]);
+      toast.success(editingCommId ? "Planejamento atualizado com sucesso." : "Planejamento cadastrado com sucesso.");
     } catch (err) {
       const msg =
         err instanceof Error
@@ -157,10 +178,11 @@ function CompromissosPage() {
     setPayError(null);
     setPaySaving(true);
     try {
-      await payCommitmentOccurrence({
+      const parsedAmount = payAmount ? parseBRLToCents(payAmount) : payOcc.occ.amount_cents;
+      await confirmCommitmentOccurrence({
         occurrence_id: payOcc.occ.id,
-        paid_date: payDate,
         account_id: payAccountId || null,
+        amount_cents: parsedAmount > 0 ? parsedAmount : payOcc.occ.amount_cents,
       });
       const comm = commById.get(payOcc.occ.commitment_id);
       if (comm && comm.commitment_type === "recurring") {
@@ -230,7 +252,7 @@ function CompromissosPage() {
             <CreditCard size={19} /> Cartões e parcelas
           </Link>
           <Link to="/compromissos" className="nav-item active" onClick={() => setMenu(false)}>
-            <CalendarClock size={19} /> Compromissos
+            <CalendarClock size={19} /> Planejamento
             <span className="active-dot" />
           </Link>
           <Link to="/metas" className="nav-item" onClick={() => setMenu(false)}>
@@ -347,20 +369,45 @@ function CompromissosPage() {
                               onClick={() => {
                                 setPayError(null);
                                 setPayAccountId(comm?.account_id ?? activeAccounts[0]?.id ?? "");
-                                setPayOcc({ occ, title: comm?.description ?? "Compromisso" });
+                                setPayAmount((occ.amount_cents / 100).toFixed(2).replace(".", ","));
+                                setPayOcc({
+                                  occ,
+                                  title: comm?.description ?? "Planejamento",
+                                  direction: comm?.direction ?? "expense",
+                                });
                               }}
                               className="inline-flex min-h-[44px] items-center rounded-lg bg-[#143529] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#1d4a3a] sm:min-h-0"
                             >
-                              Pagar
+                              {comm?.direction === "income" ? "Confirmar recebimento" : "Pagar"}
                             </button>
                             {comm && (
-                              <button
-                                type="button"
-                                onClick={() => setCancelTarget({ id: comm.id, description: comm.description })}
-                                className="inline-flex min-h-[44px] items-center rounded-lg border border-[#d6e0dc] px-3 py-1.5 text-xs text-[#5f726a] hover:text-red-600 sm:min-h-0"
-                              >
-                                Cancelar
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingCommId(comm.id);
+                                    setDirection(comm.direction ?? "expense");
+                                    setCType(comm.commitment_type);
+                                    setFreq(comm.frequency);
+                                    setDesc(comm.description);
+                                    setAmount((comm.amount_cents / 100).toFixed(2).replace(".", ","));
+                                    setEditDueDay(String(comm.due_day));
+                                    setPayAccountId(comm.account_id ?? "");
+                                    setCError(null);
+                                    setModalOpen(true);
+                                  }}
+                                  className="inline-flex min-h-[44px] items-center rounded-lg border border-[#d6e0dc] px-3 py-1.5 text-xs text-[#143529] hover:bg-[#f6f8f7] sm:min-h-0"
+                                >
+                                  Editar
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setCancelTarget({ id: comm.id, description: comm.description })}
+                                  className="inline-flex min-h-[44px] items-center rounded-lg border border-[#d6e0dc] px-3 py-1.5 text-xs text-[#5f726a] hover:text-red-600 sm:min-h-0"
+                                >
+                                  Cancelar
+                                </button>
+                              </>
                             )}
                           </div>
                         </div>
@@ -443,6 +490,36 @@ function CompromissosPage() {
             </div>
             {cError && <div className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{cError}</div>}
             <form onSubmit={handleCreateCommitment} className="mt-4 space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#143529]">Natureza</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDirection("expense")}
+                    className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                      direction === "expense"
+                        ? "border-[#143529] bg-[#143529] text-white"
+                        : "border-[#d6e0dc] bg-white text-[#5f726a]"
+                    }`}
+                  >
+                    Despesa prevista
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDirection("income");
+                      setCType("recurring");
+                    }}
+                    className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                      direction === "income"
+                        ? "border-[#2f9e66] bg-[#2f9e66] text-white"
+                        : "border-[#d6e0dc] bg-white text-[#5f726a]"
+                    }`}
+                  >
+                    Renda prevista
+                  </button>
+                </div>
+              </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#143529]">Tipo</label>
                 <select
@@ -540,7 +617,9 @@ function CompromissosPage() {
         >
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h2 id="pay-commitment-title" className="text-lg font-bold text-[#143529]">Registrar pagamento</h2>
+              <h2 id="pay-commitment-title" className="text-lg font-bold text-[#143529]">
+                {payOcc.direction === "income" ? "Confirmar recebimento" : "Registrar pagamento"}
+              </h2>
               <button type="button" aria-label="Fechar modal" onClick={() => setPayOcc(null)}>
                 <X size={20} />
               </button>
@@ -551,7 +630,19 @@ function CompromissosPage() {
             {payError && <div className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{payError}</div>}
             <form onSubmit={handlePayOccurrence} className="mt-4 space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-[#143529]">Data do pagamento</label>
+                <label className="mb-1 block text-xs font-medium text-[#143529]">Valor confirmado (R$)</label>
+                <input
+                  type="text"
+                  required
+                  value={payAmount}
+                  onChange={(e) => setPayAmount(e.target.value)}
+                  className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#143529]">
+                  {payOcc.direction === "income" ? "Data do recebimento" : "Data do pagamento"}
+                </label>
                 <input
                   type="date"
                   required
