@@ -259,7 +259,8 @@ function LpPage() {
               </div>
 
               <h1 className="text-3xl font-bold tracking-tight text-[#143529] sm:text-5xl sm:leading-[1.12]">
-                Pare de controlar seu dinheiro em planilhas e anotações soltas.
+                2027 pode trazer desafios financeiros. Você não precisa esperar que eles cheguem
+                para começar a se organizar.
               </h1>
 
               <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#5f726a] sm:text-lg">
@@ -297,26 +298,40 @@ function LpPage() {
         </section>
 
         {/* BLOCO DE PREÇO E ACESSIBILIDADE */}
-        <section className="border-t border-[#e3e9e6] bg-white px-4 py-12 sm:px-6 sm:py-16">
-          <div className="mx-auto max-w-3xl rounded-2xl border border-[#e3e9e6] bg-[#f8faf9] p-6 text-center shadow-2xs sm:p-8">
-            <h2 className="text-xl font-bold tracking-tight text-[#143529] sm:text-2xl">
-              Organizar sua vida financeira não precisa custar caro.
+        <section className="border-t border-[#e3e9e6] bg-white px-4 py-14 sm:px-6 sm:py-20">
+          <div className="mx-auto max-w-4xl rounded-3xl border border-[#e3e9e6] bg-[#f8faf9] p-6 text-center shadow-sm sm:p-10">
+            <h2 className="text-2xl font-bold tracking-tight text-[#143529] sm:text-4xl sm:leading-tight">
+              Por que o Melhorano custa tão pouco?
             </h2>
-            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-[#5f726a] sm:text-base">
-              O Melhorano foi pensado para tornar a organização financeira pessoal e familiar mais
-              acessível. Por apenas R$ 49,90, você tem 12 meses de acesso a um sistema para
-              acompanhar seu dinheiro em um só lugar.
-            </p>
-            <div className="mt-6">
+            <div className="mx-auto mt-5 max-w-2xl space-y-4 text-sm leading-relaxed text-[#5f726a] sm:text-base">
+              <p>
+                Porque organizar a vida financeira não deveria ser mais uma despesa pesada no seu
+                orçamento. O Melhorano foi pensado para tornar essa organização acessível, sem abrir
+                mão de uma experiência completa de uso — não é uma planilha simples nem uma
+                demonstração.
+              </p>
+              <p>
+                Por <strong className="font-semibold text-[#143529]">R$ 49,90</strong>, você tem{" "}
+                <strong className="font-semibold text-[#143529]">12 meses de acesso</strong> ao
+                sistema (aproximadamente R$ 4,16 por mês), com recursos para acompanhar receitas,
+                despesas, cartões, parcelamentos, contas e metas em um só lugar.
+              </p>
+              <p>
+                E ainda conta com{" "}
+                <strong className="font-semibold text-[#143529]">30 dias de garantia</strong>.
+                Comece seu ano com planejamento e tenha mais controle sobre suas finanças em 2027.
+              </p>
+            </div>
+            <div className="mt-8">
               <a
                 href={CHECKOUT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={handleCheckoutClick}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 sm:w-auto"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-7 py-4 text-center text-base font-semibold text-white shadow-sm transition hover:bg-emerald-700 sm:w-auto"
               >
-                Quero organizar minhas finanças por R$ 49,90
-                <ArrowRight size={16} />
+                Garantir meu acesso por R$ 49,90
+                <ArrowRight size={18} />
               </a>
             </div>
           </div>
@@ -474,6 +489,79 @@ function LpPage() {
                 Quero organizar minhas finanças — R$ 49,90/ano
                 <ArrowRight size={16} />
               </a>
+            </div>
+          </div>
+        </section>
+
+        {/* NOVA SEÇÃO — PREPARAÇÃO FINANCEIRA PARA 2027 */}
+        <section className="px-4 py-16 sm:px-6 sm:py-24">
+          <div className="mx-auto max-w-5xl">
+            <div className="rounded-3xl border border-[#e3e9e6] bg-white p-6 shadow-sm sm:p-10">
+              <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+                <div className="lg:col-span-7">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">
+                    Planejamento para o novo ano
+                  </p>
+                  <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#143529] sm:text-3xl">
+                    2027 está chegando. Seu planejamento financeiro está preparado?
+                  </h2>
+                  <div className="mt-4 space-y-3 text-sm leading-relaxed text-[#5f726a] sm:text-base">
+                    <p>
+                      Não sabemos exatamente quais desafios o próximo ano trará. Mas sabemos que
+                      imprevistos acontecem, os preços mudam e o dinheiro precisa ser bem
+                      administrado.
+                    </p>
+                    <p>
+                      Ter clareza sobre o que entra, o que sai, o que você deve e o que pode guardar
+                      faz diferença.
+                    </p>
+                    <p>
+                      Com o Melhorano, você organiza sua vida financeira em um só lugar e acompanha
+                      seu planejamento ao longo do ano.
+                    </p>
+                    <p className="font-semibold text-[#143529]">
+                      Comece 2027 com mais clareza e controle.
+                    </p>
+                  </div>
+                  <div className="mt-6">
+                    <a
+                      href={CHECKOUT_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={handleCheckoutClick}
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 sm:w-auto"
+                    >
+                      Começar 2027 organizado — R$ 49,90
+                      <ArrowRight size={16} />
+                    </a>
+                  </div>
+                </div>
+
+                <div className="space-y-3 lg:col-span-5">
+                  {[
+                    {
+                      title: "Entradas e saídas",
+                      desc: "Acompanhe o saldo do mês sem depender de anotações soltas.",
+                    },
+                    {
+                      title: "Compromissos e parcelas",
+                      desc: "Visualize o que já está comprometido antes de assumir novos gastos.",
+                    },
+                    {
+                      title: "Metas ao longo do ano",
+                      desc: "Acompanhe seus objetivos pessoais e familiares mês a mês.",
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.title}
+                      className="rounded-2xl border border-[#e3e9e6] bg-[#f8faf9] p-4"
+                    >
+                      <h3 className="text-sm font-semibold text-[#143529]">{item.title}</h3>
+                      <p className="mt-1 text-xs leading-relaxed text-[#5f726a]">{item.desc}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </section>
