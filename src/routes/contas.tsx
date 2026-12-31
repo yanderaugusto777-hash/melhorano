@@ -26,6 +26,8 @@ import { fetchUserContext, signOut } from "@/services/auth.service";
 import {
   createAccount,
   createTransfer,
+  deleteTransfer,
+  type TransferRecord,
   fetchAccountsWithBalances,
   updateAccount,
   type AccountType,
@@ -78,6 +80,8 @@ function ContasPage() {
   const [trKey, setTrKey] = useState("");
   const [trError, setTrError] = useState<string | null>(null);
   const [trSaving, setTrSaving] = useState(false);
+  const [deleteTransferTarget, setDeleteTransferTarget] = useState<TransferRecord | null>(null);
+  const [deletingTransfer, setDeletingTransfer] = useState(false);
 
   const { data: userContext, isLoading: authLoading } = useQuery({
     queryKey: ["user-context"],
@@ -363,7 +367,10 @@ function ContasPage() {
                         type="button"
                         onClick={async () => {
                           await updateAccount(acc.id, { is_active: !acc.is_active });
-                          await queryClient.invalidateQueries({ queryKey: ["accounts-with-balances", workspaceId] });
+                          await Promise.all([
+                            queryClient.invalidateQueries({ queryKey: ["accounts-with-balances", workspaceId] }),
+                            queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] }),
+                          ]);
                         }}
                         className="rounded-lg border border-[#d6e0dc] px-2.5 py-1 text-xs font-medium text-[#5f726a] hover:text-[#143529]"
                       >
@@ -400,7 +407,16 @@ function ContasPage() {
                           {tr.description ? ` · ${tr.description}` : ""}
                         </small>
                       </div>
-                      <strong className="text-[#143529]">{formatBRL(tr.amount_cents)}</strong>
+                      <div className="flex items-center gap-3">
+                        <strong className="text-[#143529]">{formatBRL(tr.amount_cents)}</strong>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTransferTarget(tr)}
+                          className="rounded-lg border border-[#d6e0dc] px-2.5 py-1 text-xs text-[#5f726a] hover:border-red-200 hover:text-red-600"
+                        >
+                          Excluir
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -571,6 +587,60 @@ function ContasPage() {
                 {trSaving ? "Transferindo..." : "Confirmar transferência"}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+      {deleteTransferTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-transfer-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4"
+          onClick={() => {
+            if (!deletingTransfer) setDeleteTransferTarget(null);
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <h2 id="delete-transfer-title" className="text-lg font-bold text-[#143529]">
+              Excluir transferência?
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-[#5f726a]">
+              A transferência de <strong className="text-[#143529]">{formatBRL(deleteTransferTarget.amount_cents)}</strong> será removida e os saldos das duas contas serão recalculados automaticamente.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={deletingTransfer}
+                onClick={() => setDeleteTransferTarget(null)}
+                className="rounded-xl border border-[#d6e0dc] px-4 py-2 text-xs font-semibold text-[#5f726a] hover:bg-[#f6f8f7]"
+              >
+                Voltar
+              </button>
+              <button
+                type="button"
+                disabled={deletingTransfer}
+                onClick={async () => {
+                  if (!workspaceId) return;
+                  setDeletingTransfer(true);
+                  try {
+                    await deleteTransfer(deleteTransferTarget.id, workspaceId);
+                    setDeleteTransferTarget(null);
+                    await Promise.all([
+                      queryClient.invalidateQueries({ queryKey: ["accounts-with-balances", workspaceId] }),
+                      queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] }),
+                    ]);
+                    toast.success("Transferência excluída.");
+                  } catch (err) {
+                    toast.error(err instanceof Error ? err.message : "Erro ao excluir transferência.");
+                  } finally {
+                    setDeletingTransfer(false);
+                  }
+                }}
+                className="rounded-xl bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                {deletingTransfer ? "Excluindo..." : "Confirmar exclusão"}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -835,7 +835,10 @@ function CompromissosPage() {
                   setCancelSaving(true);
                   try {
                     await cancelCommitment(cancelTarget.id);
-                    await queryClient.invalidateQueries({ queryKey: ["commitments-data", workspaceId] });
+                    await Promise.all([
+                      queryClient.invalidateQueries({ queryKey: ["commitments-data", workspaceId] }),
+                      queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] }),
+                    ]);
                     toast.success("Compromisso cancelado.");
                     setCancelTarget(null);
                   } finally {

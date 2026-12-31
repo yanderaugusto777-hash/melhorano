@@ -207,6 +207,7 @@ function Dashboard() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] }),
         queryClient.invalidateQueries({ queryKey: ["accounts-with-balances", workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ["evolucao-transactions", workspaceId] }),
       ]);
       toast.success(editingTx ? "Lançamento atualizado com sucesso." : "Lançamento salvo com sucesso.");
     } catch (err) {
@@ -248,6 +249,7 @@ function Dashboard() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] }),
         queryClient.invalidateQueries({ queryKey: ["accounts-with-balances", workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ["evolucao-transactions", workspaceId] }),
       ]);
       toast.success(editingTx ? "Lançamento atualizado com sucesso." : "Lançamento salvo com sucesso.");
       setDeletingTx(null);

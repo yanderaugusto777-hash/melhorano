@@ -143,3 +143,12 @@ export async function createTransfer(input: {
   if (error) throw error;
   return data as TransferRecord;
 }
+
+export async function deleteTransfer(id: string, workspaceId: string) {
+  const { error } = await supabase
+    .from("transfers")
+    .delete()
+    .eq("id", id)
+    .eq("workspace_id", workspaceId);
+  if (error) throw error;
+}
