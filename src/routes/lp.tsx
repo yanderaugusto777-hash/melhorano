@@ -1,0 +1,722 @@
+import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  CreditCard,
+  LayoutDashboard,
+  Menu,
+  ShieldCheck,
+  TrendingUp,
+  Wallet,
+  X,
+} from "lucide-react";
+import { FeaturePreview, HeroDashboardPreview } from "@/components/vendas/ProductPreviews";
+import { trackMetaInitiateCheckout } from "@/lib/meta-pixel";
+
+const CHECKOUT_URL = "https://pay.cakto.com.br/3f7qjvq_1582794?sck=pagina-de-vendas";
+
+export const Route = createFileRoute("/lp")({
+  head: () => ({
+    meta: [
+      { title: "Melhorano — Organização e Controle Financeiro Pessoal e Familiar" },
+      {
+        name: "description",
+        content:
+          "Organize suas receitas, despesas, contas, cartões, compromissos e metas em um só lugar. Acesso anual por R$ 49,90.",
+      },
+    ],
+  }),
+  component: LpPage,
+});
+
+const FEATURES = [
+  {
+    id: "movimentacoes" as const,
+    title: "Receitas e despesas",
+    description:
+      "Registre suas entradas e saídas de forma simples e mantenha o histórico organizado por categorias e períodos.",
+    benefit: "Saiba exatamente para onde vai o seu dinheiro ao longo do mês.",
+  },
+  {
+    id: "contas" as const,
+    title: "Contas e carteiras",
+    description:
+      "Acompanhe o saldo de suas contas bancárias, reservas e dinheiro em espécie em uma única visão consolidada.",
+    benefit: "Evite planilhas soltas e tenha clareza do seu saldo disponível.",
+  },
+  {
+    id: "cartoes" as const,
+    title: "Cartões e parcelamentos",
+    description:
+      "Controle suas faturas atuais, compras parceladas e limites utilizados sem perder o acompanhamento dos próximos meses.",
+    benefit: "Antecipe o impacto das parcelas no seu orçamento futuro.",
+  },
+  {
+    id: "compromissos" as const,
+    title: "Compromissos financeiros",
+    description:
+      "Organize contas fixas, vencimentos recorrentes e pagamentos pendentes para acompanhar o que já foi pago ou ainda vence.",
+    benefit: "Reduza esquecimentos e mantenha seus pagamentos em dia.",
+  },
+  {
+    id: "metas" as const,
+    title: "Metas e planejamento",
+    description:
+      "Defina objetivos financeiros pessoais ou familiares e acompanhe o progresso de cada meta ao longo do tempo.",
+    benefit: "Transforme planos em metas mensuráveis e fáceis de acompanhar.",
+  },
+  {
+    id: "evolucao" as const,
+    title: "Evolução financeira",
+    description:
+      "Visualize gráficos e comparativos mensais que mostram como sua organização financeira evolui mês a mês.",
+    benefit: "Tome decisões com base em dados reais do seu próprio histórico.",
+  },
+];
+
+const SHOWCASE_TABS = [
+  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { id: "evolucao", label: "Evolução", icon: TrendingUp },
+  { id: "contas", label: "Contas", icon: Wallet },
+  { id: "cartoes", label: "Cartões", icon: CreditCard },
+] as const;
+
+const FAQS = [
+  {
+    q: "O que é o Melhorano?",
+    a: "O Melhorano é um software digital de organização e controle financeiro pessoal e familiar. Ele reúne em um só lugar o registro de receitas, despesas, contas, carteiras, cartões de crédito, compromissos, metas e evolução financeira.",
+  },
+  {
+    q: "Como funciona o acesso?",
+    a: "O Melhorano funciona diretamente pelo navegador, em qualquer computador ou celular com acesso à internet. Após a confirmação da compra, você acessa a plataforma com o mesmo e-mail utilizado no pagamento.",
+  },
+  {
+    q: "Por quanto tempo posso utilizar?",
+    a: "O plano atual oferece 12 meses de acesso completo ao Melhorano a partir da confirmação do pagamento.",
+  },
+  {
+    q: "Preciso instalar algum programa?",
+    a: "Não. O Melhorano é uma aplicação web e funciona diretamente no navegador do celular, tablet ou computador. Se desejar, você também pode adicioná-lo à tela inicial do seu celular.",
+  },
+  {
+    q: "O Melhorano é uma conta bancária?",
+    a: "Não. O Melhorano é um software de organização financeira. Ele não movimenta dinheiro, não realiza transferências e não substitui sua conta bancária.",
+  },
+  {
+    q: "O Melhorano acessa automaticamente minha conta bancária?",
+    a: "Não. O Melhorano não se conecta às suas contas bancárias nem solicita senhas de banco. Você registra e acompanha suas informações financeiras com total privacidade e controle.",
+  },
+  {
+    q: "Como recebo meu acesso depois da compra?",
+    a: "Assim que o pagamento é confirmado pela Cakto, sua licença é liberada automaticamente para o e-mail informado na compra. Basta acessar o Melhorano e entrar com esse mesmo e-mail.",
+  },
+  {
+    q: "Como funciona o pagamento?",
+    a: "O pagamento é processado com segurança pela plataforma Cakto, no valor único de R$ 49,90 referente a 12 meses de acesso.",
+  },
+];
+
+function LpPage() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<(typeof SHOWCASE_TABS)[number]["id"]>("dashboard");
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [legalModal, setLegalModal] = useState<"privacy" | "terms" | null>(null);
+
+  const handleCheckoutClick = () => {
+    trackMetaInitiateCheckout();
+  };
+
+  return (
+    <div className="min-h-screen overflow-x-hidden bg-[#f8faf9] text-[#143529] antialiased">
+      {/* Header */}
+      <header className="sticky top-0 z-40 border-b border-[#e3e9e6]/80 bg-[#f8faf9]/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <a href="#topo" className="flex items-center gap-2.5" aria-label="Melhorano">
+            <img
+              src="/logo-melhorano.svg"
+              alt="Melhorano"
+              className="h-8 w-auto object-contain sm:h-9"
+            />
+          </a>
+
+          <nav className="hidden items-center gap-7 text-sm font-medium text-[#3b5248] md:flex">
+            <a href="#funcionalidades" className="transition hover:text-[#143529]">
+              Funcionalidades
+            </a>
+            <a href="#demonstracao" className="transition hover:text-[#143529]">
+              Demonstração
+            </a>
+            <a href="#como-funciona" className="transition hover:text-[#143529]">
+              Como funciona
+            </a>
+            <a href="#oferta" className="transition hover:text-[#143529]">
+              Plano
+            </a>
+            <a href="#faq" className="transition hover:text-[#143529]">
+              Dúvidas
+            </a>
+          </nav>
+
+          <div className="hidden items-center gap-3 md:flex">
+            <Link
+              to="/login"
+              className="rounded-xl px-3.5 py-2 text-sm font-medium text-[#3b5248] transition hover:bg-[#e3e9e6]/50 hover:text-[#143529]"
+            >
+              Já sou cliente
+            </Link>
+            <a
+              href="#oferta"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#143529] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1d4a3a]"
+            >
+              Conhecer o Melhorano
+            </a>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#e3e9e6] bg-white text-[#143529] md:hidden"
+            aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+
+        {/* Mobile Menu */}
+        {mobileMenuOpen && (
+          <div className="border-t border-[#e3e9e6] bg-white px-4 py-4 md:hidden">
+            <nav className="flex flex-col gap-3 text-sm font-medium text-[#143529]">
+              <a
+                href="#funcionalidades"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-2 py-1.5 hover:bg-[#f6f8f7]"
+              >
+                Funcionalidades
+              </a>
+              <a
+                href="#demonstracao"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-2 py-1.5 hover:bg-[#f6f8f7]"
+              >
+                Demonstração
+              </a>
+              <a
+                href="#como-funciona"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-2 py-1.5 hover:bg-[#f6f8f7]"
+              >
+                Como funciona
+              </a>
+              <a
+                href="#oferta"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-2 py-1.5 hover:bg-[#f6f8f7]"
+              >
+                Plano — R$ 49,90
+              </a>
+              <a
+                href="#faq"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-lg px-2 py-1.5 hover:bg-[#f6f8f7]"
+              >
+                Dúvidas
+              </a>
+              <div className="mt-2 flex flex-col gap-2 border-t border-[#e3e9e6] pt-3">
+                <a
+                  href="#oferta"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center justify-center rounded-xl bg-[#143529] px-4 py-3 text-sm font-semibold text-white"
+                >
+                  Conhecer o Melhorano
+                </a>
+                <Link
+                  to="/login"
+                  className="flex items-center justify-center rounded-xl border border-[#e3e9e6] px-4 py-2.5 text-sm font-medium text-[#143529]"
+                >
+                  Já sou cliente
+                </Link>
+              </div>
+            </nav>
+          </div>
+        )}
+      </header>
+
+      <main id="topo">
+        {/* SEÇÃO 1 — HERO */}
+        <section className="px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-24">
+          <div className="mx-auto max-w-6xl">
+            <div className="mx-auto max-w-3xl text-center">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#e3e9e6] bg-white px-3.5 py-1.5 text-xs font-medium text-[#3b5248] shadow-xs">
+                <span className="h-2 w-2 rounded-full bg-emerald-600" />
+                Software de organização financeira pessoal e familiar
+              </div>
+
+              <h1 className="text-3xl font-bold tracking-tight text-[#143529] sm:text-5xl sm:leading-[1.12]">
+                Sua vida financeira, finalmente organizada em um só lugar.
+              </h1>
+
+              <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#5f726a] sm:text-lg">
+                Organize suas receitas, despesas, contas e cartões. Acompanhe seus compromissos e
+                tenha mais clareza para tomar decisões sobre seu dinheiro.
+              </p>
+
+              <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                <a
+                  href="#oferta"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#143529] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d4a3a] sm:w-auto"
+                >
+                  Conhecer o Melhorano
+                  <ArrowRight size={16} />
+                </a>
+                <a
+                  href="#como-funciona"
+                  className="inline-flex w-full items-center justify-center rounded-xl border border-[#dce4e0] bg-white px-6 py-3.5 text-sm font-semibold text-[#143529] transition hover:bg-[#f6f8f7] sm:w-auto"
+                >
+                  Ver como funciona
+                </a>
+              </div>
+            </div>
+
+            <div className="mt-12 sm:mt-14">
+              <HeroDashboardPreview />
+            </div>
+          </div>
+        </section>
+
+        {/* SEÇÃO 2 — IDENTIFICAÇÃO DO PROBLEMA */}
+        <section className="border-y border-[#e3e9e6] bg-white px-4 py-16 sm:px-6 sm:py-24">
+          <div className="mx-auto max-w-6xl">
+            <div className="mx-auto max-w-2xl text-center">
+              <h2 className="text-2xl font-bold tracking-tight text-[#143529] sm:text-3xl">
+                Você sabe exatamente como está sua vida financeira hoje?
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-[#5f726a]">
+                Contas em diferentes lugares, despesas esquecidas, faturas para acompanhar e
+                objetivos que acabam ficando para depois. Quando suas informações estão espalhadas,
+                fica muito mais difícil entender sua situação financeira.
+              </p>
+            </div>
+
+            <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  title: "Contas espalhadas",
+                  desc: "Saldos divididos entre bancos, carteiras e anotações soltas que não conversam entre si.",
+                },
+                {
+                  title: "Faturas sem visibilidade",
+                  desc: "Compras parceladas e gastos no cartão que só ficam claros quando a fatura fecha.",
+                },
+                {
+                  title: "Compromissos esquecidos",
+                  desc: "Vencimentos mensais e contas fixas difíceis de acompanhar sem um painel central.",
+                },
+                {
+                  title: "Metas sem acompanhamento",
+                  desc: "Planos pessoais ou familiares que ficam parados por falta de visibilidade do progresso.",
+                },
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="rounded-2xl border border-[#e3e9e6] bg-[#f8faf9] p-6"
+                >
+                  <div className="mb-3 h-1.5 w-8 rounded-full bg-emerald-600/70" />
+                  <h3 className="text-base font-semibold text-[#143529]">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#5f726a]">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* SEÇÃO 3 — APRESENTAÇÃO DA SOLUÇÃO */}
+        <section id="funcionalidades" className="px-4 py-16 sm:px-6 sm:py-24">
+          <div className="mx-auto max-w-6xl">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">
+                Funcionalidades
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#143529] sm:text-3xl">
+                Tudo conectado. Mais clareza para cuidar do seu dinheiro.
+              </h2>
+            </div>
+
+            <div className="mt-14 space-y-16 sm:space-y-20">
+              {FEATURES.map((feat, idx) => {
+                const isReversed = idx % 2 === 1;
+                return (
+                  <div
+                    key={feat.id}
+                    className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12"
+                  >
+                    <div className={`lg:col-span-5 ${isReversed ? "lg:order-2" : ""}`}>
+                      <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#143529] text-xs font-bold text-white">
+                        {idx + 1}
+                      </span>
+                      <h3 className="mt-4 text-xl font-bold tracking-tight text-[#143529] sm:text-2xl">
+                        {feat.title}
+                      </h3>
+                      <p className="mt-3 text-base leading-relaxed text-[#5f726a]">
+                        {feat.description}
+                      </p>
+                      <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#e3e9e6] bg-white p-3.5">
+                        <Check size={16} className="mt-0.5 shrink-0 text-emerald-600" />
+                        <p className="text-sm font-medium text-[#143529]">{feat.benefit}</p>
+                      </div>
+                    </div>
+
+                    <div className={`lg:col-span-7 ${isReversed ? "lg:order-1" : ""}`}>
+                      <FeaturePreview type={feat.id} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* SEÇÃO 4 — DEMONSTRAÇÃO DO SOFTWARE */}
+        <section
+          id="demonstracao"
+          className="border-y border-[#e3e9e6] bg-white px-4 py-16 sm:px-6 sm:py-24"
+        >
+          <div className="mx-auto max-w-5xl">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">
+                Interface do produto
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#143529] sm:text-3xl">
+                Veja o que acontece com seu dinheiro.
+              </h2>
+              <p className="mt-3 text-base text-[#5f726a]">
+                Navegue pelas principais áreas do Melhorano para conhecer a organização da
+                plataforma.
+              </p>
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+              {SHOWCASE_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition ${
+                      active
+                        ? "bg-[#143529] text-white shadow-xs"
+                        : "border border-[#e3e9e6] bg-[#f8faf9] text-[#3b5248] hover:bg-[#eef3f0]"
+                    }`}
+                  >
+                    <Icon size={16} />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-8">
+              {activeTab === "dashboard" ? (
+                <HeroDashboardPreview />
+              ) : (
+                <FeaturePreview type={activeTab} />
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* SEÇÃO 5 — BENEFÍCIOS */}
+        <section className="px-4 py-16 sm:px-6 sm:py-24">
+          <div className="mx-auto max-w-6xl">
+            <div className="mx-auto max-w-2xl text-center">
+              <h2 className="text-2xl font-bold tracking-tight text-[#143529] sm:text-3xl">
+                Menos informações espalhadas. Mais controle sobre suas decisões.
+              </h2>
+            </div>
+
+            <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                "Saiba quanto entra e quanto sai.",
+                "Acompanhe seus compromissos.",
+                "Organize seus cartões.",
+                "Visualize sua situação financeira.",
+                "Acompanhe suas metas.",
+                "Consulte sua evolução.",
+              ].map((benefit) => (
+                <div
+                  key={benefit}
+                  className="flex items-center gap-3.5 rounded-2xl border border-[#e3e9e6] bg-white p-5 shadow-2xs"
+                >
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                    <Check size={18} />
+                  </div>
+                  <p className="text-sm font-semibold text-[#143529] sm:text-base">{benefit}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* SEÇÃO 6 — COMO FUNCIONA */}
+        <section
+          id="como-funciona"
+          className="border-y border-[#e3e9e6] bg-white px-4 py-16 sm:px-6 sm:py-24"
+        >
+          <div className="mx-auto max-w-5xl">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">
+                Passo a passo
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#143529] sm:text-3xl">
+                Começar é mais simples do que parece.
+              </h2>
+            </div>
+
+            <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
+              {[
+                {
+                  step: "01",
+                  title: "Crie seu acesso.",
+                  desc: "Conclua sua assinatura anual e entre na plataforma com o mesmo e-mail utilizado na compra.",
+                },
+                {
+                  step: "02",
+                  title: "Registre suas informações financeiras.",
+                  desc: "Cadastre suas contas, cartões, receitas, despesas e compromissos de acordo com a sua rotina.",
+                },
+                {
+                  step: "03",
+                  title: "Acompanhe sua organização em um só lugar.",
+                  desc: "Consulte seu painel sempre que precisar e acompanhe sua evolução ao longo dos meses.",
+                },
+              ].map((item) => (
+                <div
+                  key={item.step}
+                  className="rounded-2xl border border-[#e3e9e6] bg-[#f8faf9] p-6"
+                >
+                  <span className="text-xs font-bold tracking-widest text-emerald-700">
+                    ETAPA {item.step}
+                  </span>
+                  <h3 className="mt-3 text-lg font-bold text-[#143529]">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#5f726a]">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* SEÇÃO 7 — OFERTA */}
+        <section id="oferta" className="px-4 py-16 sm:px-6 sm:py-24">
+          <div className="mx-auto max-w-3xl">
+            <div className="overflow-hidden rounded-3xl border border-[#143529]/15 bg-white shadow-[0_24px_60px_-15px_rgba(20,53,41,0.12)]">
+              <div className="bg-[#143529] px-6 py-8 text-center text-white sm:px-10 sm:py-10">
+                <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">
+                  Acesso anual ao software
+                </p>
+                <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
+                  Comece a organizar sua vida financeira.
+                </h2>
+                <div className="mt-6 flex items-baseline justify-center gap-2">
+                  <span className="text-4xl font-bold tracking-tight sm:text-5xl">R$ 49,90</span>
+                </div>
+                <p className="mt-2 text-sm font-medium text-emerald-100/90">12 meses de acesso.</p>
+              </div>
+
+              <div className="p-6 sm:p-10">
+                <ul className="space-y-3.5 text-sm text-[#143529] sm:text-base">
+                  {[
+                    "Acesso ao Melhorano por 12 meses.",
+                    "Recursos de organização financeira disponíveis no produto.",
+                    "Acompanhamento de receitas e despesas.",
+                    "Organização de contas e cartões.",
+                    "Metas e evolução financeira.",
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-3">
+                      <Check size={18} className="mt-0.5 shrink-0 text-emerald-600" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-8">
+                  <a
+                    href={CHECKOUT_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleCheckoutClick}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-4 text-center text-base font-semibold whitespace-nowrap text-white shadow-sm transition hover:bg-emerald-700"
+                  >
+                    Quero usar o Melhorano
+                    <ArrowRight size={18} />
+                  </a>
+                </div>
+
+                <div className="mt-4 flex items-center justify-center gap-2 text-xs text-[#5f726a]">
+                  <ShieldCheck size={15} className="text-emerald-700" />
+                  <span>Pagamento seguro processado pela Cakto</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* SEÇÃO 8 — PERGUNTAS FREQUENTES */}
+        <section
+          id="faq"
+          className="border-t border-[#e3e9e6] bg-white px-4 py-16 sm:px-6 sm:py-24"
+        >
+          <div className="mx-auto max-w-3xl">
+            <div className="text-center">
+              <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">
+                Perguntas frequentes
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#143529] sm:text-3xl">
+                Dúvidas comuns sobre o Melhorano
+              </h2>
+            </div>
+
+            <div className="mt-10 divide-y divide-[#e3e9e6] rounded-2xl border border-[#e3e9e6] bg-[#f8faf9]">
+              {FAQS.map((faq, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={faq.q} className="px-5 py-4 sm:px-6">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      className="flex w-full items-center justify-between gap-4 text-left text-sm font-semibold text-[#143529] sm:text-base"
+                      aria-expanded={isOpen}
+                    >
+                      <span>{faq.q}</span>
+                      <ChevronDown
+                        size={18}
+                        className={`shrink-0 text-[#5f726a] transition-transform ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <p className="mt-3 text-sm leading-relaxed text-[#5f726a]">{faq.a}</p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* SEÇÃO 9 — CTA FINAL */}
+        <section className="bg-[#143529] px-4 py-16 text-white sm:px-6 sm:py-20">
+          <div className="mx-auto max-w-3xl text-center">
+            <h2 className="text-2xl font-bold tracking-tight sm:text-4xl">
+              Tenha mais clareza sobre sua vida financeira.
+            </h2>
+            <p className="mx-auto mt-4 max-w-xl text-base text-emerald-100/85">
+              Comece a organizar suas informações e acompanhe seu dinheiro com mais consciência.
+            </p>
+            <div className="mt-8">
+              <a
+                href={CHECKOUT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleCheckoutClick}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-7 py-4 text-base font-semibold text-white transition hover:bg-emerald-500 sm:w-auto"
+              >
+                Começar com o Melhorano — R$ 49,90
+                <ArrowRight size={18} />
+              </a>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-[#e3e9e6] bg-[#f8faf9] px-4 py-10 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 sm:flex-row">
+          <div className="flex items-center gap-3">
+            <img src="/logo-melhorano.svg" alt="Melhorano" className="h-7 w-auto object-contain" />
+            <span className="text-xs text-[#5f726a]">
+              © {new Date().getFullYear()} Melhorano. Todos os direitos reservados.
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-5 text-xs font-medium text-[#5f726a]">
+            <button
+              type="button"
+              onClick={() => setLegalModal("privacy")}
+              className="transition hover:text-[#143529]"
+            >
+              Política de Privacidade
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalModal("terms")}
+              className="transition hover:text-[#143529]"
+            >
+              Termos de Uso
+            </button>
+            <Link to="/login" className="transition hover:text-[#143529]">
+              Acessar plataforma
+            </Link>
+          </div>
+        </div>
+      </footer>
+
+      {/* Legal Modal */}
+      {legalModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#e3e9e6] bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#e3e9e6] pb-3">
+              <h3 className="text-lg font-bold text-[#143529]">
+                {legalModal === "privacy" ? "Política de Privacidade" : "Termos de Uso"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setLegalModal(null)}
+                className="rounded-lg p-1.5 text-[#5f726a] hover:bg-[#f6f8f7] hover:text-[#143529]"
+                aria-label="Fechar"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="mt-4 space-y-3 text-sm leading-relaxed text-[#5f726a]">
+              {legalModal === "privacy" ? (
+                <>
+                  <p>
+                    O Melhorano respeita a privacidade dos seus dados financeiros. As informações
+                    registradas na plataforma são utilizadas exclusivamente para exibir sua própria
+                    organização financeira pessoal ou familiar.
+                  </p>
+                  <p>
+                    O Melhorano não solicita senhas bancárias, não realiza acesso automático a
+                    instituições financeiras e não comercializa dados pessoais de usuários.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    O Melhorano é um software de organização financeira pessoal e familiar
+                    disponibilizado mediante licença anual (12 meses de acesso).
+                  </p>
+                  <p>
+                    A plataforma tem finalidade exclusivamente organizacional e não presta serviços
+                    bancários, consultoria financeira ou recomendações de investimento.
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

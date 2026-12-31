@@ -16,6 +16,7 @@ import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as ContasRouteImport } from './routes/contas'
 import { Route as EvolucaoRouteImport } from './routes/evolucao'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as LpRouteImport } from './routes/lp'
 import { Route as MetasRouteImport } from './routes/metas'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +54,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LpRoute = LpRouteImport.update({
+  id: '/lp',
+  path: '/lp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MetasRoute = MetasRouteImport.update({
   id: '/metas',
   path: '/metas',
@@ -67,6 +73,7 @@ export interface FileRoutesByFullPath {
   '/contas': typeof ContasRoute
   '/evolucao': typeof EvolucaoRoute
   '/login': typeof LoginRoute
+  '/lp': typeof LpRoute
   '/metas': typeof MetasRoute
 }
 export interface FileRoutesByTo {
@@ -77,6 +84,7 @@ export interface FileRoutesByTo {
   '/contas': typeof ContasRoute
   '/evolucao': typeof EvolucaoRoute
   '/login': typeof LoginRoute
+  '/lp': typeof LpRoute
   '/metas': typeof MetasRoute
 }
 export interface FileRoutesById {
@@ -88,6 +96,7 @@ export interface FileRoutesById {
   '/contas': typeof ContasRoute
   '/evolucao': typeof EvolucaoRoute
   '/login': typeof LoginRoute
+  '/lp': typeof LpRoute
   '/metas': typeof MetasRoute
 }
 export interface FileRouteTypes {
@@ -100,6 +109,7 @@ export interface FileRouteTypes {
     | '/contas'
     | '/evolucao'
     | '/login'
+    | '/lp'
     | '/metas'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -110,6 +120,7 @@ export interface FileRouteTypes {
     | '/contas'
     | '/evolucao'
     | '/login'
+    | '/lp'
     | '/metas'
   id:
     | '__root__'
@@ -120,6 +131,7 @@ export interface FileRouteTypes {
     | '/contas'
     | '/evolucao'
     | '/login'
+    | '/lp'
     | '/metas'
   fileRoutesById: FileRoutesById
 }
@@ -131,6 +143,7 @@ export interface RootRouteChildren {
   ContasRoute: typeof ContasRoute
   EvolucaoRoute: typeof EvolucaoRoute
   LoginRoute: typeof LoginRoute
+  LpRoute: typeof LpRoute
   MetasRoute: typeof MetasRoute
 }
 
@@ -185,6 +198,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lp': {
+      id: '/lp'
+      path: '/lp'
+      fullPath: '/lp'
+      preLoaderRoute: typeof LpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/metas': {
       id: '/metas'
       path: '/metas'
@@ -203,6 +223,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContasRoute: ContasRoute,
   EvolucaoRoute: EvolucaoRoute,
   LoginRoute: LoginRoute,
+  LpRoute: LpRoute,
   MetasRoute: MetasRoute,
 }
 export const routeTree = rootRouteImport
