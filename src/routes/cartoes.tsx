@@ -30,6 +30,7 @@ import {
   type CardStatementSummary,
   type CardWithSummary,
 } from "@/services/cards.service";
+import { InfoTip } from "@/components/InfoTip";
 import { formatBRL, parseBRLToCents } from "@/domain/finance";
 
 export const Route = createFileRoute("/cartoes")({
@@ -328,7 +329,10 @@ function CartoesPage() {
               <strong className="mt-1 block text-xl font-bold text-[#143529]">{formatBRL(totalLimitCents)}</strong>
             </div>
             <div className="card p-5">
-              <span className="text-xs text-[#5f726a]">Faturas a pagar (comprometido)</span>
+              <span className="inline-flex items-center gap-1 text-xs text-[#5f726a]">
+                Faturas a pagar (comprometido){" "}
+                <InfoTip text="Quando você faz uma compra no cartão, ela entra no controle do cartão e compromete seu limite. O saldo da sua conta só é atualizado quando você paga a fatura. Enquanto a fatura não for paga, as compras e parcelas ficam acompanhadas como valores pendentes." />
+              </span>
               <strong className="mt-1 block text-xl font-bold text-[#d96b43]">{formatBRL(totalUsedCents)}</strong>
             </div>
             <div className="card p-5">

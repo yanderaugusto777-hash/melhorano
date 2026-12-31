@@ -32,6 +32,7 @@ import {
   type CommitmentOccurrenceRecord,
   type CommitmentType,
 } from "@/services/commitments.service";
+import { InfoTip } from "@/components/InfoTip";
 import {
   computeNextMonthlyOccurrenceISO,
   formatBRL,
@@ -461,7 +462,10 @@ function CompromissosPage() {
 
               <section className="card p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-base font-bold text-[#143529]">Parcelamentos do cartão</h2>
+                  <h2 className="text-base font-bold text-[#143529]">
+                  Parcelamentos do cartão{" "}
+                  <InfoTip text="As parcelas pendentes representam compromissos futuros, e não despesas já pagas." />
+                </h2>
                   <Link to="/cartoes" className="text-xs font-semibold text-[#143529] hover:underline">
                     Gerenciar em Cartões →
                   </Link>

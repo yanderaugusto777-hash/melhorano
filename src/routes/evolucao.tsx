@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { ArrowLeft, BarChart3, CalendarClock, CalendarDays, CreditCard, LayoutDashboard, Leaf, LogOut, Menu, Settings, Target, Wallet, X } from "lucide-react";
 import { fetchUserContext, signOut } from "@/services/auth.service";
 import { fetchTransactionsByRange } from "@/services/finance.service";
+import { InfoTip } from "@/components/InfoTip";
 import { calculateMonthlySummary, formatBRL } from "@/domain/finance";
 
 export const Route = createFileRoute("/evolucao")({
@@ -273,7 +274,10 @@ function EvolucaoPage() {
                 <div className="section-heading">
                   <div>
                     <h2>Comparação entre meses</h2>
-                    <p>Receitas e despesas agrupadas mês a mês.</p>
+                    <p className="inline-flex items-center gap-1">
+                      Receitas e despesas agrupadas mês a mês.{" "}
+                      <InfoTip text="As despesas são apresentadas conforme a data em que foram pagas. Por isso, uma compra realizada no cartão pode aparecer neste gráfico somente no mês em que a fatura for paga." />
+                    </p>
                   </div>
                 </div>
                 <div className="mt-4 h-64 w-full">

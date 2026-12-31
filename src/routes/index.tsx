@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { InfoTip } from "@/components/InfoTip";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -537,7 +538,11 @@ function Dashboard() {
                 >
                   <div className="balance-top">
                     <span>
-                      <Wallet size={17} /> Saldo geral
+                      <Wallet size={17} /> Saldo geral{" "}
+                      <InfoTip
+                        light
+                        text="O saldo representa o dinheiro contabilizado nas suas contas e investimentos, considerando os lançamentos e movimentações registrados (não inclui limite de cartão)."
+                      />
                     </span>
                     <button
                       className="balance-eye"
@@ -593,7 +598,13 @@ function Dashboard() {
                     <span className="metric-icon peach">
                       <ArrowUpRight size={19} />
                     </span>
-                    <span>Despesas do mês</span>
+                    <span className="inline-flex items-center gap-1">
+                      Despesas do mês{" "}
+                      <InfoTip
+                        align="right"
+                        text="Este indicador considera as despesas efetivamente pagas. Compras no cartão aparecem como despesas quando a fatura é paga."
+                      />
+                    </span>
                     <ArrowUpRight className="metric-arrow" size={16} />
                   </div>
                   <strong>{display(summary.expenseCents)}</strong>
