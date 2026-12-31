@@ -118,7 +118,7 @@ const FAQS = [
   },
   {
     q: "Como funciona a garantia de 30 dias?",
-    a: "Por lei, compras online contam com 7 dias de direito de arrependimento. Além disso, o Melhorano oferece 30 dias de garantia adicional para você testar a plataforma com tranquilidade. Caso não fique satisfeito dentro desse prazo, basta solicitar o reembolso diretamente pela Cakto.",
+    a: "Por lei, compras online contam com 7 dias de direito de arrependimento. No Melhorano, esse prazo é ampliado para 30 dias totais de garantia para você testar a plataforma com tranquilidade. Caso não fique satisfeito dentro desse período, basta solicitar o reembolso diretamente pela Cakto.",
   },
 ];
 
@@ -259,12 +259,12 @@ function LpPage() {
               </div>
 
               <h1 className="text-3xl font-bold tracking-tight text-[#143529] sm:text-5xl sm:leading-[1.12]">
-                Sua vida financeira, finalmente organizada em um só lugar.
+                Pare de controlar seu dinheiro em planilhas e anotações soltas.
               </h1>
 
               <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#5f726a] sm:text-lg">
-                Organize suas receitas, despesas, contas e cartões. Acompanhe seus compromissos e
-                tenha mais clareza para tomar decisões sobre seu dinheiro.
+                Reúna receitas, despesas, contas, cartões e metas em um painel simples no celular ou
+                computador — sem precisar conectar sua senha bancária.
               </p>
 
               <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -272,7 +272,7 @@ function LpPage() {
                   href="#oferta"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#143529] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d4a3a] sm:w-auto"
                 >
-                  Conhecer o Melhorano
+                  Começar por R$ 49,90/ano
                   <ArrowRight size={16} />
                 </a>
                 <a
@@ -282,6 +282,9 @@ function LpPage() {
                   Ver como funciona
                 </a>
               </div>
+              <p className="mt-3 text-xs font-medium text-[#5f726a]">
+                12 meses de acesso (aprox. R$ 4,16/mês) • 30 dias de garantia
+              </p>
             </div>
 
             <div className="mt-12 sm:mt-14">
@@ -295,12 +298,13 @@ function LpPage() {
           <div className="mx-auto max-w-6xl">
             <div className="mx-auto max-w-2xl text-center">
               <h2 className="text-2xl font-bold tracking-tight text-[#143529] sm:text-3xl">
-                Você sabe exatamente como está sua vida financeira hoje?
+                Você sabe exatamente quanto ainda falta pagar este mês?
               </h2>
               <p className="mt-4 text-base leading-relaxed text-[#5f726a]">
-                Contas em diferentes lugares, despesas esquecidas, faturas para acompanhar e
-                objetivos que acabam ficando para depois. Quando suas informações estão espalhadas,
-                fica muito mais difícil entender sua situação financeira.
+                Abrir vários aplicativos de banco, esquecer vencimentos, perder o controle das
+                parcelas no cartão e chegar ao fim do mês sem saber para onde o dinheiro foi. Quando
+                suas informações estão espalhadas, decidir sobre seu dinheiro fica muito mais
+                difícil.
               </p>
             </div>
 
@@ -432,6 +436,16 @@ function LpPage() {
                 <FeaturePreview type={activeTab} />
               )}
             </div>
+
+            <div className="mt-8 text-center">
+              <a
+                href="#oferta"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#143529] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d4a3a] sm:w-auto"
+              >
+                Quero organizar minhas finanças — R$ 49,90/ano
+                <ArrowRight size={16} />
+              </a>
+            </div>
           </div>
         </section>
 
@@ -534,16 +548,16 @@ function LpPage() {
             <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
               {[
                 {
-                  title: "Visão consolidada",
-                  desc: "Saldo em contas, receitas e despesas reunidos em um painel direto, pronto para consulta diária.",
+                  title: "Visão consolidada das finanças",
+                  desc: "Saiba exatamente o que tem em contas, o que entra no mês e o que ainda precisa pagar, sem depender de planilhas.",
                 },
                 {
-                  title: "Faturas e compromissos em dia",
-                  desc: "Acompanhamento claro de cartões, compras parceladas e vencimentos mensais em um só lugar.",
+                  title: "Controle de faturas, parcelas e compromissos",
+                  desc: "Visualize compras parceladas no cartão e vencimentos mensais antes que virem surpresa no orçamento.",
                 },
                 {
-                  title: "Acesso web e PWA",
-                  desc: "Funciona no navegador do computador ou celular e pode ser adicionado à tela inicial como aplicativo.",
+                  title: "Acesso pelo celular e computador",
+                  desc: "Acompanhe suas finanças pelo navegador ou instale como aplicativo (PWA) na tela inicial do celular.",
                 },
               ].map((item) => (
                 <div
@@ -572,7 +586,9 @@ function LpPage() {
                 <div className="mt-6 flex items-baseline justify-center gap-2">
                   <span className="text-4xl font-bold tracking-tight sm:text-5xl">R$ 49,90</span>
                 </div>
-                <p className="mt-2 text-sm font-medium text-emerald-100/90">12 meses de acesso.</p>
+                <p className="mt-2 text-sm font-medium text-emerald-100/90">
+                  12 meses de acesso (aprox. R$ 4,16/mês)
+                </p>
               </div>
 
               <div className="p-6 sm:p-10">
@@ -600,10 +616,8 @@ function LpPage() {
                       </h3>
                       <p className="mt-1.5 text-xs leading-relaxed text-[#3b5248] sm:text-sm">
                         Por lei, você já tem direito a 7 dias para se arrepender de uma compra
-                        online. Mas queremos ir além: confiamos tanto no Melhorano que oferecemos 30
-                        dias de garantia adicional para você experimentar a plataforma com
-                        tranquilidade. Se não ficar satisfeito, poderá solicitar seu reembolso dentro
-                        desse prazo.
+                        online. No Melhorano, esse prazo é ampliado para 30 dias totais de garantia:
+                        se não ficar satisfeito dentro desse período, basta solicitar seu reembolso.
                       </p>
                     </div>
                   </div>
@@ -626,6 +640,35 @@ function LpPage() {
                   <ShieldCheck size={15} className="text-emerald-700" />
                   <span>Pagamento seguro processado pela Cakto</span>
                 </div>
+              </div>
+            </div>
+
+            <div className="mt-6 rounded-2xl border border-[#e3e9e6] bg-white p-6 shadow-2xs sm:p-8">
+              <h3 className="text-lg font-bold tracking-tight text-[#143529] sm:text-xl">
+                Por que o Melhorano custa tão pouco?
+              </h3>
+              <p className="mt-3 text-sm leading-relaxed text-[#5f726a] sm:text-base">
+                Porque organizar a vida financeira não deveria ser mais uma despesa pesada no seu
+                orçamento. O Melhorano foi pensado para tornar essa organização acessível, sem abrir
+                mão de uma experiência completa de uso — não é uma planilha simples nem uma
+                demonstração.
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-[#5f726a] sm:text-base">
+                Por R$ 49,90, você tem 12 meses de acesso ao sistema (aproximadamente R$ 4,16 por
+                mês), com recursos para acompanhar receitas, despesas, cartões, parcelamentos, contas
+                e metas em um só lugar.
+              </p>
+              <div className="mt-5">
+                <a
+                  href={CHECKOUT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleCheckoutClick}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#143529] bg-[#143529] px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-[#1d4a3a] sm:w-auto"
+                >
+                  Garantir meu acesso por R$ 49,90
+                  <ArrowRight size={16} />
+                </a>
               </div>
             </div>
           </div>
