@@ -575,18 +575,20 @@ function CompromissosPage() {
                   ))}
                 </div>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[#143529]">Tipo</label>
-                <select
-                  value={cType}
-                  onChange={(e) => setCType(e.target.value as CommitmentType)}
-                  className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
-                >
-                  <option value="recurring">Conta recorrente (aluguel, internet, assinatura)</option>
-                  <option value="debt">Dívida ou financiamento parcelado</option>
-                  <option value="one_time">Pagamento único</option>
-                </select>
-              </div>
+              {direction === "expense" && (
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#143529]">Tipo</label>
+                  <select
+                    value={cType}
+                    onChange={(e) => setCType(e.target.value as CommitmentType)}
+                    className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                  >
+                    <option value="recurring">Despesa recorrente (aluguel, internet, assinatura)</option>
+                    <option value="debt">Dívida ou financiamento parcelado</option>
+                    <option value="one_time">Pagamento único</option>
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#143529]">Descrição</label>
                 <input
@@ -594,13 +596,19 @@ function CompromissosPage() {
                   required
                   value={desc}
                   onChange={(e) => setDesc(e.target.value)}
-                  placeholder="Ex: Aluguel, Internet, Financiamento"
+                  placeholder={
+                    direction === "income"
+                      ? "Ex: Salário, Aposentadoria, Aluguel recebido"
+                      : "Ex: Aluguel, Internet, Financiamento"
+                  }
                   className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[#143529]">Valor (R$)</label>
+                  <label className="mb-1 block text-xs font-medium text-[#143529]">
+                    {direction === "income" ? "Valor previsto (R$)" : "Valor (R$)"}
+                  </label>
                   <input
                     type="text"
                     required
@@ -611,7 +619,9 @@ function CompromissosPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-[#143529]">Primeiro vencimento</label>
+                  <label className="mb-1 block text-xs font-medium text-[#143529]">
+                    {direction === "income" ? "Primeiro recebimento" : "Primeiro vencimento"}
+                  </label>
                   <input
                     type="date"
                     required
@@ -621,7 +631,7 @@ function CompromissosPage() {
                   />
                 </div>
               </div>
-              {cType === "recurring" && (
+              {(direction === "income" || cType === "recurring") && (
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[#143529]">Frequência</label>
                   <select
@@ -629,9 +639,28 @@ function CompromissosPage() {
                     onChange={(e) => setFreq(e.target.value as CommitmentFrequency)}
                     className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
                   >
-                    <option value="monthly">Mensal</option>
-                    <option value="weekly">Semanal</option>
-                    <option value="yearly">Anual</option>
+                    <option value="monthly">Todo mês (mensal)</option>
+                    <option value="weekly">Toda semana (semanal)</option>
+                    <option value="yearly">Todo ano (anual)</option>
+                  </select>
+                </div>
+              )}
+              {activeAccounts.length > 0 && (
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#143529]">
+                    {direction === "income" ? "Conta de recebimento (opcional)" : "Conta de pagamento (opcional)"}
+                  </label>
+                  <select
+                    value={payAccountId}
+                    onChange={(e) => setPayAccountId(e.target.value)}
+                    className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                  >
+                    <option value="">Sem conta vinculada</option>
+                    {activeAccounts.map((acc) => (
+                      <option key={acc.id} value={acc.id}>
+                        {acc.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
               )}
