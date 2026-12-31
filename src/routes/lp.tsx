@@ -98,7 +98,7 @@ const FAQS = [
   },
   {
     q: "Preciso instalar algum programa?",
-    a: "Não. O Melhorano é uma aplicação web e funciona diretamente no navegador do celular, tablet ou computador. Se desejar, você também pode adicioná-lo à tela inicial do seu celular.",
+    a: "Não. O Melhorano é um aplicativo web e funciona diretamente pelo navegador do celular, tablet ou computador. Além disso, ele pode ser instalado como PWA na tela inicial de dispositivos compatíveis, sem precisar baixar pela Play Store ou App Store.",
   },
   {
     q: "O Melhorano é uma conta bancária?",
@@ -115,6 +115,10 @@ const FAQS = [
   {
     q: "Como funciona o pagamento?",
     a: "O pagamento é processado com segurança pela plataforma Cakto, no valor único de R$ 49,90 referente a 12 meses de acesso.",
+  },
+  {
+    q: "Como funciona a garantia de 30 dias?",
+    a: "Por lei, compras online contam com 7 dias de direito de arrependimento. Além disso, o Melhorano oferece 30 dias de garantia adicional para você testar a plataforma com tranquilidade. Caso não fique satisfeito dentro desse prazo, basta solicitar o reembolso diretamente pela Cakto.",
   },
 ];
 
@@ -511,6 +515,49 @@ function LpPage() {
           </div>
         </section>
 
+        {/* SEÇÃO 6.5 — PROVA DE PRODUTO */}
+        <section className="px-4 pt-16 pb-4 sm:px-6 sm:pt-20">
+          <div className="mx-auto max-w-5xl">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">
+                Na prática
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#143529] sm:text-3xl">
+                O que você passa a enxergar logo nos primeiros acessos
+              </h2>
+              <p className="mt-3 text-base text-[#5f726a]">
+                Sem planilhas complexas ou telas confusas: cada área do Melhorano foi desenhada para
+                dar clareza rápida sobre o seu dinheiro.
+              </p>
+            </div>
+
+            <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {[
+                {
+                  title: "Visão consolidada",
+                  desc: "Saldo em contas, receitas e despesas reunidos em um painel direto, pronto para consulta diária.",
+                },
+                {
+                  title: "Faturas e compromissos em dia",
+                  desc: "Acompanhamento claro de cartões, compras parceladas e vencimentos mensais em um só lugar.",
+                },
+                {
+                  title: "Acesso web e PWA",
+                  desc: "Funciona no navegador do computador ou celular e pode ser adicionado à tela inicial como aplicativo.",
+                },
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="rounded-2xl border border-[#e3e9e6] bg-white p-6 shadow-2xs"
+                >
+                  <h3 className="text-base font-semibold text-[#143529]">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#5f726a]">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* SEÇÃO 7 — OFERTA */}
         <section id="oferta" className="px-4 py-16 sm:px-6 sm:py-24">
           <div className="mx-auto max-w-3xl">
@@ -544,7 +591,25 @@ function LpPage() {
                   ))}
                 </ul>
 
-                <div className="mt-8">
+                <div className="mt-7 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-5">
+                  <div className="flex items-start gap-3">
+                    <ShieldCheck size={20} className="mt-0.5 shrink-0 text-emerald-700" />
+                    <div>
+                      <h3 className="text-sm font-bold text-[#143529] sm:text-base">
+                        30 dias de garantia
+                      </h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#3b5248] sm:text-sm">
+                        Por lei, você já tem direito a 7 dias para se arrepender de uma compra
+                        online. Mas queremos ir além: confiamos tanto no Melhorano que oferecemos 30
+                        dias de garantia adicional para você experimentar a plataforma com
+                        tranquilidade. Se não ficar satisfeito, poderá solicitar seu reembolso dentro
+                        desse prazo.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-6">
                   <a
                     href={CHECKOUT_URL}
                     target="_blank"
