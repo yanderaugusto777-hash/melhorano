@@ -208,6 +208,7 @@ function CartoesPage() {
       await queryClient.invalidateQueries({ queryKey: ["cards-summary", workspaceId] });
       await queryClient.invalidateQueries({ queryKey: ["accounts-with-balances", workspaceId] });
       await queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] });
+      await queryClient.invalidateQueries({ queryKey: ["evolucao-transactions", workspaceId] });
       toast.success("Fatura paga com sucesso.");
     } catch (err) {
       setPayError(err instanceof Error ? err.message : "Erro ao pagar fatura.");

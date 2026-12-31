@@ -203,6 +203,7 @@ function CompromissosPage() {
         queryClient.invalidateQueries({ queryKey: ["commitments-data", workspaceId] }),
         queryClient.invalidateQueries({ queryKey: ["dashboard-snapshot", workspaceId] }),
         queryClient.invalidateQueries({ queryKey: ["accounts-with-balances", workspaceId] }),
+        queryClient.invalidateQueries({ queryKey: ["evolucao-transactions", workspaceId] }),
       ]);
       toast.success("Pagamento registrado com sucesso.");
     } catch (err) {
