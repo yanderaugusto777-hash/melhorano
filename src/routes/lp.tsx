@@ -269,7 +269,10 @@ function LpPage() {
 
               <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <a
-                  href="#oferta"
+                  href={CHECKOUT_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={handleCheckoutClick}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#143529] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d4a3a] sm:w-auto"
                 >
                   Começar por R$ 49,90/ano
@@ -289,6 +292,32 @@ function LpPage() {
 
             <div className="mt-12 sm:mt-14">
               <HeroDashboardPreview />
+            </div>
+          </div>
+        </section>
+
+        {/* BLOCO DE PREÇO E ACESSIBILIDADE */}
+        <section className="border-t border-[#e3e9e6] bg-white px-4 py-12 sm:px-6 sm:py-16">
+          <div className="mx-auto max-w-3xl rounded-2xl border border-[#e3e9e6] bg-[#f8faf9] p-6 text-center shadow-2xs sm:p-8">
+            <h2 className="text-xl font-bold tracking-tight text-[#143529] sm:text-2xl">
+              Organizar sua vida financeira não precisa custar caro.
+            </h2>
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-[#5f726a] sm:text-base">
+              O Melhorano foi pensado para tornar a organização financeira pessoal e familiar mais
+              acessível. Por apenas R$ 49,90, você tem 12 meses de acesso a um sistema para
+              acompanhar seu dinheiro em um só lugar.
+            </p>
+            <div className="mt-6">
+              <a
+                href={CHECKOUT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleCheckoutClick}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 sm:w-auto"
+              >
+                Quero organizar minhas finanças por R$ 49,90
+                <ArrowRight size={16} />
+              </a>
             </div>
           </div>
         </section>
@@ -640,35 +669,6 @@ function LpPage() {
                   <ShieldCheck size={15} className="text-emerald-700" />
                   <span>Pagamento seguro processado pela Cakto</span>
                 </div>
-              </div>
-            </div>
-
-            <div className="mt-6 rounded-2xl border border-[#e3e9e6] bg-white p-6 shadow-2xs sm:p-8">
-              <h3 className="text-lg font-bold tracking-tight text-[#143529] sm:text-xl">
-                Por que o Melhorano custa tão pouco?
-              </h3>
-              <p className="mt-3 text-sm leading-relaxed text-[#5f726a] sm:text-base">
-                Porque organizar a vida financeira não deveria ser mais uma despesa pesada no seu
-                orçamento. O Melhorano foi pensado para tornar essa organização acessível, sem abrir
-                mão de uma experiência completa de uso — não é uma planilha simples nem uma
-                demonstração.
-              </p>
-              <p className="mt-3 text-sm leading-relaxed text-[#5f726a] sm:text-base">
-                Por R$ 49,90, você tem 12 meses de acesso ao sistema (aproximadamente R$ 4,16 por
-                mês), com recursos para acompanhar receitas, despesas, cartões, parcelamentos, contas
-                e metas em um só lugar.
-              </p>
-              <div className="mt-5">
-                <a
-                  href={CHECKOUT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={handleCheckoutClick}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#143529] bg-[#143529] px-5 py-3 text-center text-sm font-semibold text-white transition hover:bg-[#1d4a3a] sm:w-auto"
-                >
-                  Garantir meu acesso por R$ 49,90
-                  <ArrowRight size={16} />
-                </a>
               </div>
             </div>
           </div>
