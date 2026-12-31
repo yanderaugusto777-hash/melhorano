@@ -11,6 +11,7 @@ import {
   calculateWorkspaceBalance,
   computeFirstCardDueDate,
   computeNextDueDate,
+  computeNextMonthlyOccurrenceISO,
   filterTransactions,
   formatBRL,
   parseBRLToCents,
@@ -353,5 +354,24 @@ describe("calculateMonthlyPlanningSummary", () => {
     expect(res.expectedExpenseCents).toBe(120000);
     expect(res.paidExpenseCents).toBe(90000);
     expect(res.expectedNetCents).toBe(180000);
+  });
+});
+
+describe("computeNextMonthlyOccurrenceISO", () => {
+  it("usa o mês atual quando o dia ainda não chegou (hoje 15, dia 20)", () => {
+    expect(computeNextMonthlyOccurrenceISO(20, new Date(2026, 11, 15))).toBe("2026-12-20");
+  });
+
+  it("usa o próximo mês quando o dia já passou (hoje 25, dia 20)", () => {
+    expect(computeNextMonthlyOccurrenceISO(20, new Date(2026, 11, 25))).toBe("2027-01-20");
+  });
+
+  it("usa o mês atual quando é exatamente hoje (hoje 20, dia 20)", () => {
+    expect(computeNextMonthlyOccurrenceISO(20, new Date(2026, 11, 20))).toBe("2026-12-20");
+  });
+
+  it("limita dia 31 ao último dia de fevereiro e preserva continuidade", () => {
+    expect(computeNextMonthlyOccurrenceISO(31, new Date(2027, 1, 10))).toBe("2027-02-28");
+    expect(computeNextMonthlyOccurrenceISO(31, new Date(2024, 1, 10))).toBe("2024-02-29");
   });
 });

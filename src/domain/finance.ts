@@ -464,3 +464,26 @@ export function calculateMonthlyPlanningSummary(
     expectedNetCents: expectedIncomeCents - expectedExpenseCents,
   };
 }
+
+/**
+ * Calcula a primeira ocorrência mensal válida (YYYY-MM-DD) a partir do dia do mês (1..31)
+ * e da data de referência local.
+ * - Se o dia ainda não passou no mês atual (ou é hoje), retorna no mês atual (limitado ao último dia do mês).
+ * - Se o dia já passou no mês atual, retorna no próximo mês (limitado ao último dia do próximo mês).
+ */
+export function computeNextMonthlyOccurrenceISO(dueDay: number, referenceDate = new Date()): string {
+  const safeDay = Math.min(31, Math.max(1, Math.trunc(dueDay) || 1));
+  const year = referenceDate.getFullYear();
+  const month = referenceDate.getMonth();
+  const todayDay = referenceDate.getDate();
+
+  const lastDayThisMonth = new Date(year, month + 1, 0).getDate();
+  const targetThisMonth = Math.min(safeDay, lastDayThisMonth);
+
+  const targetYear = targetThisMonth >= todayDay ? year : year + (month === 11 ? 1 : 0);
+  const targetMonth = targetThisMonth >= todayDay ? month : (month + 1) % 12;
+  const lastDayTargetMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+  const finalDay = Math.min(safeDay, lastDayTargetMonth);
+
+  return `${targetYear}-${String(targetMonth + 1).padStart(2, "0")}-${String(finalDay).padStart(2, "0")}`;
+}

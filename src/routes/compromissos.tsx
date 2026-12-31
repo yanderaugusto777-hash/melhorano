@@ -32,7 +32,12 @@ import {
   type CommitmentOccurrenceRecord,
   type CommitmentType,
 } from "@/services/commitments.service";
-import { formatBRL, parseBRLToCents, summarizeCommitments } from "@/domain/finance";
+import {
+  computeNextMonthlyOccurrenceISO,
+  formatBRL,
+  parseBRLToCents,
+  summarizeCommitments,
+} from "@/domain/finance";
 
 export const Route = createFileRoute("/compromissos")({
   head: () => ({
@@ -138,6 +143,10 @@ function CompromissosPage() {
         });
       } else {
         const count = cType === "debt" ? Math.max(1, Number(installments) || 1) : 1;
+        const resolvedFirstDueDate =
+          direction === "income" && freq === "monthly"
+            ? computeNextMonthlyOccurrenceISO(Number(editDueDay) || 1)
+            : firstDueDate;
         await createCommitment({
           workspace_id: workspaceId,
           description: desc,
@@ -146,8 +155,9 @@ function CompromissosPage() {
           frequency: cType === "debt" ? "monthly" : cType === "one_time" ? "one_time" : freq,
           amount_cents: amountCents,
           total_amount_cents: cType === "debt" ? amountCents * count : null,
-          first_due_date: firstDueDate,
+          first_due_date: resolvedFirstDueDate,
           total_installments: count,
+          account_id: payAccountId || null,
         });
       }
       setEditingCommId(null);
@@ -620,15 +630,36 @@ function CompromissosPage() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[#143529]">
-                    {direction === "income" ? "Primeiro recebimento" : "Primeiro vencimento"}
+                    {direction === "income" && freq === "monthly"
+                      ? "Dia previsto de recebimento"
+                      : direction === "income"
+                        ? "Primeiro recebimento"
+                        : "Primeiro vencimento"}
                   </label>
-                  <input
-                    type="date"
-                    required
-                    value={firstDueDate}
-                    onChange={(e) => setFirstDueDate(e.target.value)}
-                    className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
-                  />
+                  {direction === "income" && freq === "monthly" ? (
+                    <div>
+                      <input
+                        type="number"
+                        min={1}
+                        max={31}
+                        required
+                        value={editDueDay}
+                        onChange={(e) => setEditDueDay(e.target.value)}
+                        className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                      />
+                      <span className="mt-1 block text-[11px] text-[#5f726a]">
+                        Receber todo dia {Math.min(31, Math.max(1, Number(editDueDay) || 1))}
+                      </span>
+                    </div>
+                  ) : (
+                    <input
+                      type="date"
+                      required
+                      value={firstDueDate}
+                      onChange={(e) => setFirstDueDate(e.target.value)}
+                      className="w-full rounded-xl border border-[#d6e0dc] px-3 py-2 text-sm outline-none focus:border-[#143529]"
+                    />
+                  )}
                 </div>
               </div>
               {(direction === "income" || cType === "recurring") && (
