@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { AlertTriangle, ExternalLink, Loader2, Lock, LogOut, RefreshCw } from "lucide-react";
+import { trackMetaInitiateCheckout } from "@/lib/meta-pixel";
 import { fetchUserContext, signOut } from "@/services/auth.service";
 import { getServerNowDate, isLicenseActive } from "@/types/database";
 
@@ -104,6 +105,7 @@ export function LicenseBlockedModal() {
               href={CHECKOUT_URL}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackMetaInitiateCheckout()}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#143529] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#1d4a3a]"
             >
               Reativar meu acesso <ExternalLink size={16} />
