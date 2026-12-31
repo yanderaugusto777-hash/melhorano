@@ -282,7 +282,7 @@ function CompromissosPage() {
             <button type="button" className="menu-button" aria-label="Abrir navegação" onClick={() => setMenu(true)}>
               <Menu size={22} />
             </button>
-            <div className="breadcrumb">Meu espaço &rsaquo; <strong>Compromissos</strong></div>
+            <div className="breadcrumb">Meu espaço &rsaquo; <strong>Planejamento</strong></div>
           </div>
           <div className="topbar-right">
             <div className="year-tag">
@@ -294,24 +294,53 @@ function CompromissosPage() {
         <main>
           <section className="page-heading">
             <div>
-              <div className="eyebrow">CONTAS A PAGAR</div>
+              <div className="eyebrow">PLANEJAMENTO FINANCEIRO</div>
               <h1>
-                Compromissos<span>.</span>
+                Planejamento<span>.</span>
               </h1>
               <p>
-                Acompanhe contas recorrentes, dívidas e parcelamentos do cartão em um só lugar, sem duplicar despesas.
+                Cadastre o que acontece todos os meses (salário, aluguel, água, luz, internet, streaming) para não precisar lançar tudo de novo.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setCError(null);
-                setModalOpen(true);
-              }}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#143529] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1d4a3a]"
-            >
-              <Plus size={16} /> Novo compromisso
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingCommId(null);
+                  setDirection("income");
+                  setCType("recurring");
+                  setFreq("monthly");
+                  setDesc("");
+                  setAmount("");
+                  setCError(null);
+                  setModalOpen(true);
+                }}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#2f9e66] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#268555]"
+              >
+                <Plus size={16} /> Receita fixa (ex: Salário)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingCommId(null);
+                  setDirection("expense");
+                  setCType("recurring");
+                  setFreq("monthly");
+                  setDesc("");
+                  setAmount("");
+                  setCError(null);
+                  setModalOpen(true);
+                }}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#143529] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1d4a3a]"
+              >
+                <Plus size={16} /> Despesa fixa (ex: Aluguel)
+              </button>
+            </div>
+          </section>
+
+          <section className="card border-[#dce7e1] bg-[#f8faf9] p-4 text-xs leading-relaxed text-[#4f6159]">
+            <strong className="text-[#143529]">Como funciona:</strong> cadastrar seu salário ou contas fixas aqui gera previsões automáticas todo mês <strong>sem alterar seu saldo real</strong>. O saldo só muda quando você clicar em <em>Confirmar recebimento</em> ou <em>Pagar</em>.{" "}
+            <span className="text-[#5f726a]">(Ganhos extras como hora extra/freelance e gastos ocasionais devem ser registrados diretamente em Lançamentos.)</span>
           </section>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -483,7 +512,13 @@ function CompromissosPage() {
         >
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h2 id="new-commitment-title" className="text-lg font-bold text-[#143529]">Novo compromisso</h2>
+              <h2 id="new-commitment-title" className="text-lg font-bold text-[#143529]">
+                {editingCommId
+                  ? "Editar planejamento"
+                  : direction === "income"
+                    ? "Nova receita fixa"
+                    : "Nova despesa fixa"}
+              </h2>
               <button type="button" aria-label="Fechar modal" onClick={() => setModalOpen(false)}>
                 <X size={20} />
               </button>
@@ -518,6 +553,26 @@ function CompromissosPage() {
                   >
                     Renda prevista
                   </button>
+                </div>
+              </div>
+              <div>
+                <span className="mb-1.5 block text-[11px] font-medium text-[#5f726a]">
+                  Sugestões rápidas (clique para preencher):
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(direction === "income"
+                    ? ["Salário", "Aposentadoria", "Aluguel recebido", "Pensão", "Renda recorrente"]
+                    : ["Aluguel", "Água", "Energia", "Internet", "Financiamento", "Streaming", "Academia", "Telefone", "Escola"]
+                  ).map((item) => (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setDesc(item)}
+                      className="rounded-full border border-[#d6e0dc] bg-[#f8faf9] px-2.5 py-1 text-[11px] font-medium text-[#143529] hover:border-[#2f9e66] hover:bg-emerald-50"
+                    >
+                      {item}
+                    </button>
+                  ))}
                 </div>
               </div>
               <div>
