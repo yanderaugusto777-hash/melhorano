@@ -18,6 +18,7 @@ import { Route as EvolucaoRouteImport } from './routes/evolucao'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as LpRouteImport } from './routes/lp'
 import { Route as MetasRouteImport } from './routes/metas'
+import { Route as PixelDebugRouteImport } from './routes/pixel-debug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +65,11 @@ const MetasRoute = MetasRouteImport.update({
   path: '/metas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PixelDebugRoute = PixelDebugRouteImport.update({
+  id: '/pixel-debug',
+  path: '/pixel-debug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/lp': typeof LpRoute
   '/metas': typeof MetasRoute
+  '/pixel-debug': typeof PixelDebugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/lp': typeof LpRoute
   '/metas': typeof MetasRoute
+  '/pixel-debug': typeof PixelDebugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -98,6 +106,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/lp': typeof LpRoute
   '/metas': typeof MetasRoute
+  '/pixel-debug': typeof PixelDebugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -111,6 +120,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/lp'
     | '/metas'
+    | '/pixel-debug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -122,6 +132,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/lp'
     | '/metas'
+    | '/pixel-debug'
   id:
     | '__root__'
     | '/'
@@ -133,6 +144,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/lp'
     | '/metas'
+    | '/pixel-debug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -145,6 +157,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   LpRoute: typeof LpRoute
   MetasRoute: typeof MetasRoute
+  PixelDebugRoute: typeof PixelDebugRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -212,6 +225,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MetasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pixel-debug': {
+      id: '/pixel-debug'
+      path: '/pixel-debug'
+      fullPath: '/pixel-debug'
+      preLoaderRoute: typeof PixelDebugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -225,6 +245,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   LpRoute: LpRoute,
   MetasRoute: MetasRoute,
+  PixelDebugRoute: PixelDebugRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
