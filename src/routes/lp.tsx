@@ -34,42 +34,42 @@ export const Route = createFileRoute("/lp")({
 const FEATURES = [
   {
     id: "movimentacoes" as const,
-    title: "Receitas e despesas",
+    title: "Entenda quanto entra e quanto sai",
     description:
-      "Registre suas entradas e saídas de forma simples e mantenha o histórico organizado por categorias e períodos.",
+      "Registre suas receitas e despesas de forma simples e mantenha o histórico organizado por categorias e períodos.",
     benefit: "Saiba exatamente para onde vai o seu dinheiro ao longo do mês.",
   },
   {
     id: "contas" as const,
-    title: "Contas e carteiras",
+    title: "Saiba onde seu dinheiro está",
     description:
       "Acompanhe o saldo de suas contas bancárias, reservas e dinheiro em espécie em uma única visão consolidada.",
     benefit: "Evite planilhas soltas e tenha clareza do seu saldo disponível.",
   },
   {
     id: "cartoes" as const,
-    title: "Cartões e parcelamentos",
+    title: "Saiba quanto já está comprometido",
     description:
       "Controle suas faturas atuais, compras parceladas e limites utilizados sem perder o acompanhamento dos próximos meses.",
     benefit: "Antecipe o impacto das parcelas no seu orçamento futuro.",
   },
   {
     id: "compromissos" as const,
-    title: "Compromissos financeiros",
+    title: "Antecipe os pagamentos futuros",
     description:
       "Organize contas fixas, vencimentos recorrentes e pagamentos pendentes para acompanhar o que já foi pago ou ainda vence.",
     benefit: "Reduza esquecimentos e mantenha seus pagamentos em dia.",
   },
   {
     id: "metas" as const,
-    title: "Metas e planejamento",
+    title: "Acompanhe o que deseja conquistar",
     description:
       "Defina objetivos financeiros pessoais ou familiares e acompanhe o progresso de cada meta ao longo do tempo.",
     benefit: "Transforme planos em metas mensuráveis e fáceis de acompanhar.",
   },
   {
     id: "evolucao" as const,
-    title: "Evolução financeira",
+    title: "Veja como sua organização está evoluindo",
     description:
       "Visualize gráficos e comparativos mensais que mostram como sua organização financeira evolui mês a mês.",
     benefit: "Tome decisões com base em dados reais do seu próprio histórico.",
@@ -85,40 +85,32 @@ const SHOWCASE_TABS = [
 
 const FAQS = [
   {
-    q: "O que é o Melhorano?",
-    a: "O Melhorano é um software digital de organização e controle financeiro pessoal e familiar. Ele reúne em um só lugar o registro de receitas, despesas, contas, carteiras, cartões de crédito, compromissos, metas e evolução financeira.",
+    q: "Preciso entender de finanças para utilizar o Melhorano?",
+    a: "Não. O Melhorano foi desenhado para ser simples e direto. Você só precisa registrar suas entradas, saídas, contas e cartões para visualizar sua situação financeira com clareza.",
   },
   {
-    q: "Como funciona o acesso?",
-    a: "O Melhorano funciona diretamente pelo navegador, em qualquer computador ou celular com acesso à internet. Após a confirmação da compra, você acessa a plataforma com o mesmo e-mail utilizado no pagamento.",
+    q: "Preciso conectar minha conta bancária?",
+    a: "Não. O Melhorano não se conecta às suas contas bancárias nem solicita senhas de banco. Você mantém total privacidade e controle sobre seus registros.",
   },
   {
-    q: "Por quanto tempo posso utilizar?",
-    a: "O plano atual oferece 12 meses de acesso completo ao Melhorano a partir da confirmação do pagamento.",
+    q: "Como registro minhas receitas e despesas?",
+    a: "Os lançamentos são feitos manualmente por você, de forma rápida, pelo celular ou computador. Assim você acompanha cada movimentação sem depender de integrações bancárias.",
+  },
+  {
+    q: "O pagamento é mensal?",
+    a: "Não. O pagamento é único: R$ 49,90 por 12 meses de acesso (equivalente aproximado a R$ 4,16 por mês, sem cobrança mensal).",
+  },
+  {
+    q: "Como funciona o acesso por 12 meses?",
+    a: "Após a confirmação do pagamento pela Cakto, sua licença é liberada automaticamente para o mesmo e-mail utilizado na compra e permanece ativa por 12 meses.",
   },
   {
     q: "Preciso instalar algum programa?",
-    a: "Não. O Melhorano é um aplicativo web e funciona diretamente pelo navegador do celular, tablet ou computador. Além disso, ele pode ser instalado como PWA na tela inicial de dispositivos compatíveis, sem precisar baixar pela Play Store ou App Store.",
-  },
-  {
-    q: "O Melhorano é uma conta bancária?",
-    a: "Não. O Melhorano é um software de organização financeira. Ele não movimenta dinheiro, não realiza transferências e não substitui sua conta bancária.",
-  },
-  {
-    q: "O Melhorano acessa automaticamente minha conta bancária?",
-    a: "Não. O Melhorano não se conecta às suas contas bancárias nem solicita senhas de banco. Você registra e acompanha suas informações financeiras com total privacidade e controle.",
-  },
-  {
-    q: "Como recebo meu acesso depois da compra?",
-    a: "Assim que o pagamento é confirmado pela Cakto, sua licença é liberada automaticamente para o e-mail informado na compra. Basta acessar o Melhorano e entrar com esse mesmo e-mail.",
-  },
-  {
-    q: "Como funciona o pagamento?",
-    a: "O pagamento é processado com segurança pela plataforma Cakto, no valor único de R$ 49,90 referente a 12 meses de acesso.",
+    a: "Não. O Melhorano é um aplicativo web que funciona direto no navegador e também pode ser instalado como PWA na tela inicial do celular, sem precisar baixar pela Play Store ou App Store.",
   },
   {
     q: "Como funciona a garantia de 30 dias?",
-    a: "Por lei, compras online contam com 7 dias de direito de arrependimento. No Melhorano, esse prazo é ampliado para 30 dias totais de garantia para você testar a plataforma com tranquilidade. Caso não fique satisfeito dentro desse período, basta solicitar o reembolso diretamente pela Cakto.",
+    a: "Por lei, compras online contam com 7 dias de direito de arrependimento. No Melhorano, esse prazo é ampliado para 30 dias totais de garantia: se não ficar satisfeito, basta solicitar o reembolso pela Cakto.",
   },
 ];
 
@@ -259,13 +251,12 @@ function LpPage() {
               </div>
 
               <h1 className="text-3xl font-bold tracking-tight text-[#143529] sm:text-5xl sm:leading-[1.12]">
-                2027 pode trazer desafios financeiros. Você não precisa esperar que eles cheguem
-                para começar a se organizar.
+                Saiba para onde seu dinheiro vai. E tenha mais clareza sobre o que fazer com ele.
               </h1>
 
               <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#5f726a] sm:text-lg">
-                Reúna receitas, despesas, contas, cartões e metas em um painel simples no celular ou
-                computador — sem precisar conectar sua senha bancária.
+                Organize suas receitas, despesas, contas, cartões e metas em um só lugar. Acompanhe
+                sua vida financeira com mais clareza durante 2027.
               </p>
 
               <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -355,20 +346,20 @@ function LpPage() {
             <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 {
-                  title: "Contas espalhadas",
-                  desc: "Saldos divididos entre bancos, carteiras e anotações soltas que não conversam entre si.",
+                  title: "O cartão compromete seu próximo salário",
+                  desc: "Compras parceladas se acumulam e você perde a clareza sobre o que ainda precisa pagar.",
                 },
                 {
-                  title: "Faturas sem visibilidade",
-                  desc: "Compras parceladas e gastos no cartão que só ficam claros quando a fatura fecha.",
+                  title: "As contas chegam e você é pego de surpresa",
+                  desc: "Despesas futuras ficam espalhadas e dificultam o planejamento do mês.",
                 },
                 {
-                  title: "Compromissos esquecidos",
-                  desc: "Vencimentos mensais e contas fixas difíceis de acompanhar sem um painel central.",
+                  title: "Você quer economizar, mas não acompanha seu progresso",
+                  desc: "A meta existe, mas falta uma maneira clara de visualizar sua evolução.",
                 },
                 {
-                  title: "Metas sem acompanhamento",
-                  desc: "Planos pessoais ou familiares que ficam parados por falta de visibilidade do progresso.",
+                  title: "Você recebe, paga contas e não sabe para onde o dinheiro foi",
+                  desc: "Sem acompanhar as entradas e saídas, fica difícil entender como o dinheiro está sendo utilizado.",
                 },
               ].map((item) => (
                 <div
@@ -609,8 +600,12 @@ function LpPage() {
                 Passo a passo
               </p>
               <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#143529] sm:text-3xl">
-                Começar é mais simples do que parece.
+                Você não precisa ser especialista em finanças para começar.
               </h2>
+              <p className="mt-3 text-sm text-[#5f726a] sm:text-base">
+                Os lançamentos são feitos manualmente por você, sem precisar conectar sua conta
+                bancária.
+              </p>
             </div>
 
             <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
@@ -697,10 +692,11 @@ function LpPage() {
                 Experiências reais
               </p>
               <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#143529] sm:text-3xl">
-                Quem já usa o Melhorano no dia a dia
+                Exemplos de uso no dia a dia
               </h2>
               <p className="mt-3 text-base text-[#5f726a]">
-                Relatos reais de quem trocou anotações soltas por um controle financeiro mais claro.
+                Conversas ilustrativas mostrando situações comuns de quem troca anotações soltas por
+                um controle financeiro mais claro.
               </p>
             </div>
 
@@ -718,6 +714,8 @@ function LpPage() {
                   <img
                     src={item.src}
                     alt={item.alt}
+                    width={720}
+                    height={1100}
                     loading="lazy"
                     className="h-auto w-full object-cover"
                   />
@@ -755,7 +753,10 @@ function LpPage() {
                   <span className="text-4xl font-bold tracking-tight sm:text-5xl">R$ 49,90</span>
                 </div>
                 <p className="mt-2 text-sm font-medium text-emerald-100/90">
-                  12 meses de acesso (aprox. R$ 4,16/mês)
+                  Pagamento único • Sem mensalidade • 12 meses de acesso
+                </p>
+                <p className="mt-1 text-xs text-emerald-200/80">
+                  Equivalente aproximado a R$ 4,16/mês (não é cobrança mensal)
                 </p>
               </div>
 
