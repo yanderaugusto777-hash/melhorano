@@ -244,22 +244,22 @@ function LpPage() {
         {/* SEÇÃO 1 — HERO */}
         <section className="px-4 pt-12 pb-16 sm:px-6 sm:pt-16 sm:pb-24">
           <div className="mx-auto max-w-6xl">
-            <div className="mx-auto max-w-3xl text-center">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#e3e9e6] bg-white px-3.5 py-1.5 text-xs font-medium text-[#3b5248] shadow-xs">
+            <div className="mx-auto max-w-4xl text-center">
+              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#e3e9e6] bg-white px-3.5 py-1.5 text-xs font-semibold uppercase tracking-wider text-[#3b5248] shadow-xs">
                 <span className="h-2 w-2 rounded-full bg-emerald-600" />
-                Software de organização financeira pessoal e familiar
+                Organização financeira pessoal e familiar
               </div>
 
-              <h1 className="text-3xl font-bold tracking-tight text-[#143529] sm:text-5xl sm:leading-[1.12]">
-                Saiba para onde seu dinheiro vai. E tenha mais clareza sobre o que fazer com ele.
+              <h1 className="text-4xl font-extrabold tracking-tight text-[#143529] sm:text-6xl sm:leading-[1.06]">
+                Você trabalha pelo seu dinheiro.{" "}
+                <span className="block text-emerald-700">
+                  Mas sabe para onde ele está indo?
+                </span>
               </h1>
 
-              <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#5f726a] sm:text-lg">
-                Organize suas receitas, despesas, contas, cartões e metas em um só lugar. Acompanhe
-                sua vida financeira com mais clareza durante 2027.
-              </p>
-              <p className="mx-auto mt-2.5 max-w-xl text-xs font-medium text-[#3b5248] sm:text-sm">
-                Receitas, despesas, cartões, parcelas e metas organizados em um só lugar.
+              <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-[#5f726a] sm:text-lg">
+                Organize suas receitas, despesas, cartões, parcelas e metas em um só lugar. Tenha
+                mais clareza sobre sua vida financeira em 2027.
               </p>
 
               <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -268,20 +268,20 @@ function LpPage() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={handleCheckoutClick}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#143529] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d4a3a] sm:w-auto"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#143529] px-7 py-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d4a3a] sm:w-auto sm:text-base"
                 >
                   Começar por R$ 49,90/ano
-                  <ArrowRight size={16} />
+                  <ArrowRight size={17} />
                 </a>
                 <a
                   href="#como-funciona"
-                  className="inline-flex w-full items-center justify-center rounded-xl border border-[#dce4e0] bg-white px-6 py-3.5 text-sm font-semibold text-[#143529] transition hover:bg-[#f6f8f7] sm:w-auto"
+                  className="inline-flex w-full items-center justify-center rounded-xl border border-[#dce4e0] bg-white px-6 py-4 text-sm font-semibold text-[#143529] transition hover:bg-[#f6f8f7] sm:w-auto"
                 >
                   Ver como funciona
                 </a>
               </div>
-              <p className="mt-3 text-xs font-medium text-[#5f726a]">
-                12 meses de acesso (aprox. R$ 4,16/mês) • 30 dias de garantia
+              <p className="mt-3.5 text-xs font-medium text-[#5f726a]">
+                12 meses de acesso · Pagamento único · 30 dias de garantia
               </p>
             </div>
 
