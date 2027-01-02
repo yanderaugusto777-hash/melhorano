@@ -689,6 +689,57 @@ function LpPage() {
           </div>
         </section>
 
+        {/* SEÇÃO 6.8 — DEPOIMENTOS */}
+        <section className="px-4 py-16 sm:px-6 sm:py-24">
+          <div className="mx-auto max-w-6xl">
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="text-xs font-semibold uppercase tracking-widest text-emerald-700">
+                Experiências reais
+              </p>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#143529] sm:text-3xl">
+                Quem já usa o Melhorano no dia a dia
+              </h2>
+              <p className="mt-3 text-base text-[#5f726a]">
+                Relatos reais de quem trocou anotações soltas por um controle financeiro mais claro.
+              </p>
+            </div>
+
+            <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { src: "/depoimentos/depoimento-1.jpg", alt: "Depoimento de cliente Melhorano 1" },
+                { src: "/depoimentos/depoimento-2.jpg", alt: "Depoimento de cliente Melhorano 2" },
+                { src: "/depoimentos/depoimento-3.jpg", alt: "Depoimento de cliente Melhorano 3" },
+                { src: "/depoimentos/depoimento-4.jpg", alt: "Depoimento de cliente Melhorano 4" },
+              ].map((item) => (
+                <div
+                  key={item.src}
+                  className="overflow-hidden rounded-2xl border border-[#e3e9e6] bg-white shadow-xs"
+                >
+                  <img
+                    src={item.src}
+                    alt={item.alt}
+                    loading="lazy"
+                    className="h-auto w-full object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-10 text-center">
+              <a
+                href={CHECKOUT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleCheckoutClick}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-7 py-3.5 text-center text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 sm:w-auto"
+              >
+                Garantir meu acesso por R$ 49,90
+                <ArrowRight size={16} />
+              </a>
+            </div>
+          </div>
+        </section>
+
         {/* SEÇÃO 7 — OFERTA */}
         <section id="oferta" className="px-4 py-16 sm:px-6 sm:py-24">
           <div className="mx-auto max-w-3xl">
