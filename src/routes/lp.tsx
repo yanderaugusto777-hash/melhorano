@@ -102,7 +102,7 @@ const FAQS = [
   },
   {
     q: "Como funciona o acesso por 12 meses?",
-    a: "Após a confirmação do pagamento pela Cakto, sua licença é liberada automaticamente para o mesmo e-mail utilizado na compra e permanece ativa por 12 meses.",
+    a: "Assim que o pagamento é confirmado pela Cakto, sua licença anual é liberada automaticamente para o mesmo e-mail utilizado na compra. Basta acessar o Melhorano pelo navegador e entrar com esse e-mail para começar a usar pelos próximos 12 meses.",
   },
   {
     q: "Preciso instalar algum programa?",
@@ -257,6 +257,9 @@ function LpPage() {
               <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#5f726a] sm:text-lg">
                 Organize suas receitas, despesas, contas, cartões e metas em um só lugar. Acompanhe
                 sua vida financeira com mais clareza durante 2027.
+              </p>
+              <p className="mx-auto mt-2.5 max-w-xl text-xs font-medium text-[#3b5248] sm:text-sm">
+                Receitas, despesas, cartões, parcelas e metas organizados em um só lugar.
               </p>
 
               <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -477,7 +480,7 @@ function LpPage() {
                 href="#oferta"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#143529] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d4a3a] sm:w-auto"
               >
-                Quero organizar minhas finanças — R$ 49,90/ano
+                Quero ter mais clareza sobre meu dinheiro — R$ 49,90
                 <ArrowRight size={16} />
               </a>
             </div>
@@ -700,16 +703,16 @@ function LpPage() {
               </p>
             </div>
 
-            <div className="mt-12 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-10 flex gap-4 overflow-x-auto pb-2 snap-x snap-mandatory sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:pb-0 lg:mx-auto lg:max-w-4xl">
               {[
-                { src: "/depoimentos/depoimento-1.jpg", alt: "Depoimento de cliente Melhorano 1" },
-                { src: "/depoimentos/depoimento-2.jpg", alt: "Depoimento de cliente Melhorano 2" },
-                { src: "/depoimentos/depoimento-3.jpg", alt: "Depoimento de cliente Melhorano 3" },
-                { src: "/depoimentos/depoimento-4.jpg", alt: "Depoimento de cliente Melhorano 4" },
+                { src: "/depoimentos/depoimento-1.jpg", alt: "Exemplo ilustrativo de uso do Melhorano 1" },
+                { src: "/depoimentos/depoimento-2.jpg", alt: "Exemplo ilustrativo de uso do Melhorano 2" },
+                { src: "/depoimentos/depoimento-3.jpg", alt: "Exemplo ilustrativo de uso do Melhorano 3" },
+                { src: "/depoimentos/depoimento-4.jpg", alt: "Exemplo ilustrativo de uso do Melhorano 4" },
               ].map((item) => (
                 <div
                   key={item.src}
-                  className="overflow-hidden rounded-2xl border border-[#e3e9e6] bg-white shadow-xs"
+                  className="w-[82vw] max-w-[320px] shrink-0 snap-center overflow-hidden rounded-2xl border border-[#e3e9e6] bg-white shadow-xs sm:w-auto sm:max-w-none"
                 >
                   <img
                     src={item.src}
