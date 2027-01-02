@@ -262,7 +262,16 @@ function LpPage() {
                 mais clareza sobre sua vida financeira em 2027.
               </p>
 
-              <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <div className="mt-7 space-y-1">
+                <p className="text-sm font-semibold text-[#143529] sm:text-base">
+                  R$ 49,90 é o valor total. Você paga uma única vez.
+                </p>
+                <p className="text-xs text-[#5f726a] sm:text-sm">
+                  Sem mensalidade. Sem cobranças recorrentes.
+                </p>
+              </div>
+
+              <div className="mt-5 flex flex-col items-center justify-center gap-3 sm:flex-row">
                 <a
                   href={CHECKOUT_URL}
                   target="_blank"
@@ -270,7 +279,7 @@ function LpPage() {
                   onClick={handleCheckoutClick}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#143529] px-7 py-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1d4a3a] sm:w-auto sm:text-base"
                 >
-                  Começar por R$ 49,90/ano
+                  Quero meu acesso por R$ 49,90
                   <ArrowRight size={17} />
                 </a>
                 <a
@@ -281,7 +290,7 @@ function LpPage() {
                 </a>
               </div>
               <p className="mt-3.5 text-xs font-medium text-[#5f726a]">
-                12 meses de acesso · Pagamento único · 30 dias de garantia
+                12 meses de acesso · 30 dias de garantia
               </p>
             </div>
 
